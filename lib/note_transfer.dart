@@ -17,14 +17,12 @@ Future<bool> exportBackup() async {
 }
 
 Future<String?> pickBackup() async {
-  final result = await FilePicker.pickFiles(
+  final file = await FilePicker.pickFile(
     type: FileType.custom,
     allowedExtensions: ['json'],
-    withData: true,
   );
-  if (result == null) return null;
-  final bytes = result.files.single.bytes;
-  if (bytes == null) throw const FormatException('Could not read backup.');
+  if (file == null) return null;
+  final bytes = await file.readAsBytes();
   return utf8.decode(bytes);
 }
 
