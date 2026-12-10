@@ -186,7 +186,7 @@ class _MainState extends State<myHomePage> {
           : FloatingActionButton.extended(
               onPressed: _addNote,
               icon: const Icon(Icons.add),
-              label: const Text('New note'),
+              label: const Text('New Note'),
             ),
       bottomNavigationBar: _buildBottomNav(context),
 
@@ -257,7 +257,7 @@ class _MainState extends State<myHomePage> {
         context,
         Icons.edit_note,
         'No notes yet',
-        'Tap "New note" to write your first one.',
+        'Tap "New Note" to write your first one.',
       );
     } else if (favoritesTab && _favoriteCount == 0) {
       content = _emptyState(

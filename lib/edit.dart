@@ -152,7 +152,7 @@ class _EditNoteState extends State<EditNote> {
             icon: const Icon(Icons.close),
             onPressed: _cancel,
           ),
-          title: Text(_isEditing ? 'Edit note' : 'New note'),
+          title: Text(_isEditing ? 'Edit note' : 'New Note'),
           actions: [
             const ThemeToggleButton(),
 
