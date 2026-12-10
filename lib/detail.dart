@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:notefy/edit.dart';
+import 'package:notefy/note_transfer.dart';
 import 'package:notefy/storage.dart';
 import 'package:notefy/theme.dart';
 import 'package:notefy/widgets.dart';
@@ -15,6 +16,37 @@ class NoteDetail extends StatefulWidget {
 
 class _NoteDetailState extends State<NoteDetail> {
   late Map<String, String> _note;
+
+  bool _busy = false;
+
+  Future<void> _action(String action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      if (action == 'pin') {
+        await togglePin(_note['path']!);
+        if (mounted) setState(() => _note = {..._note, 'pinned': _note['pinned'] == '1' ? '0' : '1'});
+      } else if (action == 'share') {
+        await shareNote(_note);
+      } else if (action == 'export') {
+        if (await exportNote(_note)) _message('Note exported');
+      } else if (action == 'delete') {
+        await _confirmDelete();
+      } else if (action == 'theme') {
+        await toggleTheme();
+      }
+    } catch (_) {
+      _message('Could not complete the action');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _message(String text) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    clearPageSnackBars(context);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
 
   bool get _isFavorite => _note['favorite'] == '1';
 
@@ -61,12 +93,12 @@ class _NoteDetailState extends State<NoteDetail> {
     final confirm = await showConfirmDialog(
       context,
       title: 'Delete note?',
-      message: '"${_note['title']}" will be removed from this device.',
+      message: '"${_note['title']}" will move to Recently Deleted for 30 days.',
       confirmText: 'Delete',
       icon: Icons.delete_outline,
     );
 
-    if (confirm) {
+    if (confirm && mounted) {
       await deleteNote(_note['path']!);
       if (!mounted) return;
       Navigator.pop(context, true); // true = deleted, the list shows a message
@@ -92,7 +124,7 @@ class _NoteDetailState extends State<NoteDetail> {
           IconButton(
             tooltip: 'Edit',
             icon: const Icon(Icons.edit_outlined),
-            onPressed: _edit,
+            onPressed: _busy ? null : _edit,
           ),
           IconButton(
             tooltip: _isFavorite ? 'Remove from favorites' : 'Favorite',
@@ -100,14 +132,18 @@ class _NoteDetailState extends State<NoteDetail> {
               _isFavorite ? Icons.star : Icons.star_border,
               color: _isFavorite ? scheme.secondary : null,
             ),
-            onPressed: _toggleFavorite,
+            onPressed: _busy ? null : _toggleFavorite,
           ),
-          IconButton(
-            tooltip: 'Delete',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: _confirmDelete,
+          PopupMenuButton<String>(
+            tooltip: 'Note Actions', enabled: !_busy, onSelected: _action,
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'pin', child: Text(_note['pinned'] == '1' ? 'Unpin Note' : 'Pin Note')),
+              const PopupMenuItem(value: 'share', child: Text('Share Note')),
+              const PopupMenuItem(value: 'export', child: Text('Export TXT')),
+              const PopupMenuItem(value: 'theme', child: Text('Toggle Dark Mode')),
+              const PopupMenuItem(value: 'delete', child: Text('Delete Note')),
+            ],
           ),
-          const ThemeToggleButton(),
           const SizedBox(width: 4),
         ],
       ),

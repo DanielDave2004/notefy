@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:notefy/detail.dart';
+import 'package:notefy/recently_deleted.dart';
+import 'package:notefy/note_transfer.dart';
 import 'package:notefy/edit.dart';
 import 'package:notefy/settings.dart';
 import 'package:notefy/storage.dart';
@@ -55,11 +57,22 @@ class _MainState extends State<myHomePage> {
   List<Map<String, String>> _notes = [];
   String _query = '';
   bool _loading = true;
+  bool _grid = false;
+  String _sort = 'modified';
+  final Set<String> _selected = {};
+  bool _busy = false;
+  static const _sortOptions = {
+    'modified': 'Last Modified',
+    'created': 'Date Created',
+    'az': 'Title A–Z',
+    'za': 'Title Z–A',
+  };
   int _tab = 0; // 0 = Notes, 1 = Favorites, 2 = Settings
 
   @override
   void initState() {
     super.initState();
+    _loadPreferences();
     _refresh();
   }
 
@@ -71,12 +84,107 @@ class _MainState extends State<myHomePage> {
 
   // ===== READ (all notes) =====
   Future<void> _refresh() async {
-    final notes = await loadNotes();
+    try {
+      final notes = await loadNotes();
+      if (!mounted) return;
+      setState(() {
+        _notes = notes;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _message('Could not load notes');
+    }
+  }
+
+  Future<void> _loadPreferences() async {
+    final prefs = await loadViewPreferences();
     if (!mounted) return;
     setState(() {
-      _notes = notes;
-      _loading = false;
+      _grid = prefs['grid'] == true;
+      _sort = _sortOptions.containsKey(prefs['sort']) ? prefs['sort'] as String : 'modified';
     });
+  }
+
+  Future<void> _setView({String? sort, bool? grid}) async {
+    setState(() {
+      _sort = sort ?? _sort;
+      _grid = grid ?? _grid;
+    });
+    try {
+      await saveViewPreferences(_sort, _grid);
+    } catch (_) {
+      _message('Could not save view preferences');
+    }
+  }
+
+  void _message(String text) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    clearPageSnackBars(context);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  void _select(Map<String, String> note) {
+    setState(() {
+      final path = note['path']!;
+      if (!_selected.remove(path)) _selected.add(path);
+    });
+  }
+
+  Future<void> _openTrash() async {
+    setState(() => _selected.clear());
+    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const RecentlyDeletedPage()));
+    await _refresh();
+  }
+
+  Future<void> _bulkAction(String action) async {
+    if (_busy || _selected.isEmpty) return;
+    final notes = _notes.where((n) => _selected.contains(n['path'])).toList();
+    setState(() => _busy = true);
+    try {
+      if (action == 'delete') {
+        final ok = await showConfirmDialog(context,
+          title: 'Delete Notes?', message: 'Move ${notes.length} selected notes to Recently Deleted?',
+          confirmText: 'Delete', icon: Icons.delete_outline);
+        if (!ok || !mounted) return;
+      }
+      final allPinned = notes.every((n) => n['pinned'] == '1');
+      final allFavorite = notes.every((n) => n['favorite'] == '1');
+      for (final note in notes) {
+        final path = note['path']!;
+        if (action == 'delete') await deleteNote(path);
+        if (action == 'pin' && (note['pinned'] == '1') == allPinned) await togglePin(path);
+        if (action == 'favorite' && (note['favorite'] == '1') == allFavorite) await toggleFavorite(path);
+      }
+      if (mounted) setState(() => _selected.clear());
+      await _refresh();
+      _message(action == 'delete' ? 'Notes moved to Recently Deleted' : 'Notes updated');
+    } catch (_) {
+      await _refresh();
+      _message('Could not complete the action');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _noteAction(Map<String, String> note, String action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      if (action == 'pin') {
+        await togglePin(note['path']!);
+        await _refresh();
+      } else if (action == 'share') {
+        await shareNote(note);
+      } else if (action == 'export') {
+        if (await exportNote(note)) _message('Note exported');
+      }
+    } catch (_) {
+      _message('Could not complete the action');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   int get _favoriteCount => _notes.where((n) => n['favorite'] == '1').length;
@@ -96,19 +204,36 @@ class _MainState extends State<myHomePage> {
             (n['description'] ?? '').toLowerCase().contains(q);
       });
     }
-    return list.toList();
+    final sorted = list.toList();
+    sorted.sort((a, b) {
+      final pin = (b['pinned'] ?? '0').compareTo(a['pinned'] ?? '0');
+      if (pin != 0) return pin;
+      final title = a['title']!.toLowerCase().compareTo(b['title']!.toLowerCase());
+      final int order;
+      switch (_sort) {
+        case 'az': order = title; break;
+        case 'za': order = -title; break;
+        case 'created': order = int.parse(b['created']!).compareTo(int.parse(a['created']!)); break;
+        default: order = int.parse(b['modified']!).compareTo(int.parse(a['modified']!));
+      }
+      return order != 0 ? order : a['path']!.compareTo(b['path']!);
+    });
+    return sorted;
   }
 
   void _goTo(int index) {
+    if (_busy) return;
     if (index != _tab) clearPageSnackBars(context);
     _searchController.clear();
     setState(() {
+      _selected.clear();
       _tab = index;
       _query = '';
     });
   }
 
   void _openDrawer() {
+    if (_busy) return;
     _scaffoldKey.currentState?.openDrawer();
   }
 
@@ -139,25 +264,49 @@ class _MainState extends State<myHomePage> {
     if (deleted == true && mounted && _tab == sourceTab &&
         ModalRoute.of(context)?.isCurrent == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Note deleted')),
+        const SnackBar(content: Text('Note moved to Recently Deleted')),
       );
     }
   }
 
   // ===== FAVORITE =====
   Future<void> _toggleFavorite(Map<String, String> note) async {
-    await toggleFavorite(note['path']!);
-    await _refresh();
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await toggleFavorite(note['path']!);
+      await _refresh();
+    } catch (_) {
+      _message('Could not update favorite');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: _selected.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) setState(() => _selected.clear());
+      },
+      child: Scaffold(
       key: _scaffoldKey,
       drawer: _buildDrawer(context),
 
       // ===== APP BAR: menu + "Notefy" + info =====
-      appBar: AppBar(
+      appBar: _selected.isNotEmpty ? AppBar(
+        leading: IconButton(tooltip: 'Clear Selection', icon: const Icon(Icons.close), onPressed: _busy ? null : () => setState(() => _selected.clear())),
+        title: Text('${_selected.length} Selected'),
+        actions: [
+          IconButton(tooltip: 'Select All Visible', icon: const Icon(Icons.select_all), onPressed: _busy ? null : () => setState(() => _selected.addAll(_visibleNotes.map((n) => n['path']!)))),
+          PopupMenuButton<String>(enabled: !_busy, onSelected: _bulkAction, itemBuilder: (_) => const [
+            PopupMenuItem(value: 'pin', child: Text('Pin / Unpin')),
+            PopupMenuItem(value: 'favorite', child: Text('Favorite / Unfavorite')),
+            PopupMenuItem(value: 'delete', child: Text('Delete')),
+          ]),
+        ],
+      ) : AppBar(
         leading: IconButton(
           tooltip: 'Menu',
           icon: const Icon(Icons.menu),
@@ -181,10 +330,10 @@ class _MainState extends State<myHomePage> {
         ),
       ),
 
-      floatingActionButton: _tab == 2
+      floatingActionButton: _tab == 2 || _selected.isNotEmpty
           ? null
           : FloatingActionButton.extended(
-              onPressed: _addNote,
+              onPressed: _busy ? null : _addNote,
               icon: const Icon(Icons.add),
               label: const Text('New Note'),
             ),
@@ -196,12 +345,17 @@ class _MainState extends State<myHomePage> {
           if (_tab != 2) _buildSearch(context),
           Expanded(
             child: _tab == 2
-                ? SettingsPage(noteCount: _notes.length)
+                ? SettingsPage(noteCount: _notes.length, onBusyChanged: (busy) { if (mounted) setState(() => _busy = busy); }, onRestored: () async {
+                    await _loadPreferences();
+                    await _refresh();
+                    final dark = await loadIsDark();
+                    themeNotifier.value = dark ? ThemeMode.dark : ThemeMode.light;
+                  }, onOpenTrash: _openTrash)
                 : _buildNotesTab(context),
           ),
         ],
       ),
-    );
+    ));
   }
 
   // ===== SEARCH BAR (inside the body) =====
@@ -218,7 +372,7 @@ class _MainState extends State<myHomePage> {
       child: TextField(
         controller: _searchController,
         textInputAction: TextInputAction.search,
-        onChanged: (value) => setState(() => _query = value.trim()),
+        onChanged: (value) => setState(() { _query = value.trim(); _selected.clear(); }),
         decoration: InputDecoration(
           hintText: _tab == 0 ? 'Search notes' : 'Search favorites',
           prefixIcon: const Icon(Icons.search),
@@ -229,7 +383,7 @@ class _MainState extends State<myHomePage> {
                   icon: const Icon(Icons.close),
                   onPressed: () {
                     _searchController.clear();
-                    setState(() => _query = '');
+                    setState(() { _query = ''; _selected.clear(); });
                   },
                 ),
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -274,17 +428,36 @@ class _MainState extends State<myHomePage> {
         'Try a different word.',
       );
     } else {
-      content = ListView.builder(
+      Widget card(int index) {
+        final note = visible[index];
+        return _NoteCard(
+          note: note,
+          grid: _grid,
+          selected: _selected.contains(note['path']),
+          selecting: _selected.isNotEmpty,
+          onTap: () {
+            if (_busy) return;
+            if (_selected.isNotEmpty) { _select(note); } else { _openNote(note); }
+          },
+          onLongPress: () { if (!_busy) _select(note); },
+          onFavorite: () => _toggleFavorite(note),
+          onAction: (action) => _noteAction(note, action),
+        );
+      }
+      content = _grid ? LayoutBuilder(builder: (context, constraints) {
+        final columns = ((constraints.maxWidth - 22) / 160).floor().clamp(1, 4).toInt();
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns, mainAxisExtent: 190, crossAxisSpacing: 10, mainAxisSpacing: 10),
+          itemCount: visible.length,
+          itemBuilder: (_, index) => card(index),
+        );
+      }) : ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
         itemCount: visible.length,
-        itemBuilder: (context, index) {
-          final note = visible[index];
-          return _NoteCard(
-            note: note,
-            onTap: () => _openNote(note),
-            onFavorite: () => _toggleFavorite(note),
-          );
-        },
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, index) => card(index),
       );
     }
 
@@ -295,7 +468,7 @@ class _MainState extends State<myHomePage> {
           child: Row(
             children: [
               Text(
-                favoritesTab ? 'Favorites' : 'All notes',
+                favoritesTab ? 'Favorites' : 'All Notes',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -306,6 +479,12 @@ class _MainState extends State<myHomePage> {
                 visible.length == 1 ? '1 note' : '${visible.length} notes',
                 style: TextStyle(fontSize: 13, color: muted),
               ),
+              PopupMenuButton<String>(
+                tooltip: 'Sort Notes', icon: const Icon(Icons.sort),
+                initialValue: _sort, onSelected: (value) => _setView(sort: value),
+                itemBuilder: (_) => _sortOptions.entries.map((entry) => PopupMenuItem(value: entry.key, child: Text(entry.value))).toList(),
+              ),
+              IconButton(tooltip: _grid ? 'List View' : 'Grid View', icon: Icon(_grid ? Icons.view_list_outlined : Icons.grid_view_outlined), onPressed: () => _setView(grid: !_grid)),
             ],
           ),
         ),
@@ -363,7 +542,7 @@ class _MainState extends State<myHomePage> {
       ),
       child: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: _goTo,
+        onDestinationSelected: _busy ? (_) {} : _goTo,
         destinations: const [
           NavigationDestination(
             icon: NoteIcon(),
@@ -459,6 +638,7 @@ class _MainState extends State<myHomePage> {
                   count: _favoriteCount,
                 ),
                 _drawerItem(context, const Icon(Icons.settings_outlined), 'Settings', 2),
+                ListTile(leading: const Icon(Icons.delete_outline), title: const Text('Recently Deleted'), onTap: () { Navigator.pop(context); _openTrash(); }),
                 const Divider(height: 24),
                 ValueListenableBuilder<ThemeMode>(
                   valueListenable: themeNotifier,
@@ -519,89 +699,66 @@ class _MainState extends State<myHomePage> {
 // One note in the list: note icon + title + date + star
 class _NoteCard extends StatelessWidget {
   final Map<String, String> note;
+  final bool grid;
+  final bool selected;
+  final bool selecting;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
   final VoidCallback onFavorite;
+  final ValueChanged<String> onAction;
 
-  const _NoteCard({
-    required this.note,
-    required this.onTap,
-    required this.onFavorite,
-  });
+  const _NoteCard({required this.note, required this.grid, required this.selected,
+    required this.selecting, required this.onTap, required this.onLongPress,
+    required this.onFavorite, required this.onAction});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final muted = mutedColorOf(context);
-    final isFavorite = note['favorite'] == '1';
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: scheme.surface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: borderColorOf(context)),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-            child: Row(
-              children: [
-                // note icon
-                ImagePlaceholder(
-                  width: 56,
-                  height: 56,
-                  radius: 14,
-                  iconSize: 32,
-                  background: scheme.primary,
-                  iconColor: scheme.onPrimary,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        note['title'] ?? '',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Icon(Icons.schedule, size: 14, color: muted),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              formatDate(note['modified'] ?? ''),
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12.5, color: muted),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: isFavorite ? 'Remove from favorites' : 'Favorite',
-                  icon: Icon(
-                    isFavorite ? Icons.star : Icons.star_border,
-                    color: isFavorite ? scheme.secondary : muted,
-                  ),
-                  onPressed: onFavorite,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final pinned = note['pinned'] == '1';
+    final favorite = note['favorite'] == '1';
+    final preview = (note['description'] ?? '').trim();
+    final title = Text(note['title'] ?? '', maxLines: 2, overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700));
+    final date = Text(formatDate(note['modified'] ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 12, color: muted));
+    final description = Text(preview.isEmpty ? 'No description' : preview,
+      maxLines: grid ? 3 : 2, overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 13, color: muted));
+    final leading = selecting ? Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, color: scheme.secondary)
+      : ImagePlaceholder(width: grid ? 34 : 48, height: grid ? 34 : 48, radius: 12,
+          iconSize: grid ? 21 : 28, background: accentFor(context, note), iconColor: scheme.onPrimary);
+    final actions = Row(mainAxisSize: MainAxisSize.min, children: [
+      if (pinned && !grid) Icon(Icons.push_pin, size: 16, color: scheme.secondary),
+      if (!selecting) ...[
+        if (!grid) IconButton(tooltip: favorite ? 'Remove from Favorites' : 'Favorite',
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 40), padding: EdgeInsets.zero, icon: Icon(favorite ? Icons.star : Icons.star_border, size: 20, color: favorite ? scheme.secondary : muted), onPressed: onFavorite),
+        PopupMenuButton<String>(padding: EdgeInsets.zero, tooltip: 'Note Actions', icon: const Icon(Icons.more_vert, size: 20), onSelected: (action) { if (action == 'favorite') { onFavorite(); } else { onAction(action); } },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'pin', child: Text(pinned ? 'Unpin Note' : 'Pin Note')),
+            if (grid) PopupMenuItem(value: 'favorite', child: Text(favorite ? 'Remove from Favorites' : 'Favorite')),
+            const PopupMenuItem(value: 'share', child: Text('Share Note')),
+            const PopupMenuItem(value: 'export', child: Text('Export TXT')),
+          ]),
+      ],
+    ]);
+    return Material(
+      color: selected ? selectedTintOf(context) : scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: selected ? scheme.secondary : borderColorOf(context))),
+      child: InkWell(onTap: onTap, onLongPress: onLongPress, child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: grid ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [leading, const Spacer(), if (favorite && !selecting) Icon(Icons.star, size: 18, color: scheme.secondary), actions]),
+          const SizedBox(height: 4), Row(children: [if (pinned) Padding(padding: const EdgeInsets.only(right: 4), child: Icon(Icons.push_pin, size: 14, color: scheme.secondary)), Expanded(child: title)]), const SizedBox(height: 4),
+          Expanded(child: description), date,
+        ]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          leading, const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            title, const SizedBox(height: 5), description, const SizedBox(height: 6), date,
+          ])), actions,
+        ]),
+      )),
     );
   }
 }

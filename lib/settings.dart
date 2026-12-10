@@ -1,11 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:notefy/theme.dart';
+import 'package:notefy/storage.dart';
+import 'package:notefy/note_transfer.dart';
 import 'package:notefy/widgets.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   final int noteCount;
 
-  const SettingsPage({super.key, required this.noteCount});
+  final ValueChanged<bool> onBusyChanged;
+  final Future<void> Function() onRestored;
+  final Future<void> Function() onOpenTrash;
+
+  const SettingsPage({super.key, required this.noteCount, required this.onBusyChanged, required this.onRestored, required this.onOpenTrash});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _busy = false;
+
+  void _message(String text) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    clearPageSnackBars(context);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _backup(bool restore) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    widget.onBusyChanged(true);
+    try {
+      if (restore) {
+        final content = await pickBackup();
+        if (content == null || !mounted) return;
+        final ok = await showConfirmDialog(context,
+          title: 'Restore Backup?',
+          message: 'Import notes without replacing existing notes. Theme and view preferences will be restored.',
+          confirmText: 'Restore', icon: Icons.restore);
+        if (!ok || !mounted) return;
+        final count = await restoreBackup(content);
+        await widget.onRestored();
+        _message('$count notes imported');
+      } else {
+        if (await exportBackup()) _message('Backup saved');
+      }
+    } catch (_) {
+      _message(restore ? 'Could not restore backup' : 'Could not save backup');
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        widget.onBusyChanged(false);
+      }
+    }
+  }
 
   Widget _label(BuildContext context, String text) {
     return Padding(
@@ -57,7 +105,7 @@ class SettingsPage extends StatelessWidget {
                   style: TextStyle(color: muted),
                 ),
                 value: mode == ThemeMode.dark,
-                onChanged: (_) => toggleTheme(),
+                onChanged: _busy ? null : (_) => toggleTheme(),
               );
             },
           ),
@@ -71,10 +119,23 @@ class SettingsPage extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             trailing: Text(
-              '${noteCount}',
+              '${widget.noteCount}',
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
           ),
+        ]),
+        _label(context, 'Data Management'),
+        _card(context, [
+          ListTile(leading: const Icon(Icons.delete_outline), title: const Text('Recently Deleted'),
+            subtitle: const Text('Recover notes within 30 days'), trailing: const Icon(Icons.chevron_right),
+            onTap: _busy ? null : widget.onOpenTrash),
+          Divider(height: 1, color: borderColorOf(context)),
+          ListTile(leading: const Icon(Icons.download_outlined), title: const Text('Backup Notes'),
+            subtitle: const Text('Save notes and preferences as JSON'), onTap: _busy ? null : () => _backup(false)),
+          Divider(height: 1, color: borderColorOf(context)),
+          ListTile(leading: const Icon(Icons.upload_file), title: const Text('Restore Backup'),
+            subtitle: const Text('Import notes from a backup file'), onTap: _busy ? null : () => _backup(true)),
+          if (_busy) const LinearProgressIndicator(),
         ]),
         _label(context, 'About'),
         _card(context, [
@@ -85,7 +146,7 @@ class SettingsPage extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
-              'Simple notes saved as text files on your phone.',
+              'Offline note-taking · Personal Portfolio Demo',
               style: TextStyle(color: muted),
             ),
             trailing: const Icon(Icons.chevron_right),
