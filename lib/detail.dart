@@ -38,9 +38,11 @@ class _NoteDetailState extends State<NoteDetail> {
       if (!mounted) return;
       if (updated.isNotEmpty) {
         setState(() => _note = updated.first);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Note updated')),
-        );
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Note updated')),
+          );
+        }
       }
     }
   }

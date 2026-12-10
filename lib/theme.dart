@@ -51,11 +51,11 @@ class NotefyColors {
 
     if (brightness == Brightness.dark) {
       return NotefyColors(
-        background: const Color(0xFF121212),
-        surface: const Color(0xFF1C1C1C),
-        border: const Color(0xFF343434),
-        muted: const Color(0xFFAAAAAA),
-        text: const Color(0xFFF2F2F2),
+        background: tone(0.30, 0.065),
+        surface: tone(0.32, 0.105),
+        border: tone(0.30, 0.18),
+        muted: tone(0.28, 0.66),
+        text: tone(0.70, 0.92),
         strong: tone(sat, hsl.lightness + 0.08),
         soft: tone(sat, 0.72),
         selectedTint: tone(0.45, 0.16),
@@ -63,11 +63,11 @@ class NotefyColors {
     }
 
     return NotefyColors(
-      background: const Color(0xFFFAFAFA),
+      background: tone(0.80, 0.955),
       surface: Colors.white,
-      border: const Color(0xFFE4E4E4),
-      muted: const Color(0xFF666666),
-      text: const Color(0xFF202020),
+      border: tone(0.55, 0.85),
+      muted: tone(0.35, 0.36),
+      text: tone(0.85, 0.09),
       strong: tone(sat, hsl.lightness - 0.08),
       soft: tone(sat, 0.28),
       selectedTint: tone(0.95, 0.90),
@@ -230,7 +230,7 @@ ThemeData buildTheme(Brightness brightness) {
         if (states.contains(WidgetState.disabled)) return null;
         return states.contains(WidgetState.selected)
             ? kPrimaryColor
-            : (dark ? const Color(0xFF555555) : const Color(0xFF858585));
+            : c.muted;
       }),
       trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.disabled)) return null;
@@ -244,8 +244,11 @@ ThemeData buildTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(14),
       ),
       elevation: 2,
-      backgroundColor: dark ? const Color(0xFF303030) : const Color(0xFF262626),
-      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+      backgroundColor: dark ? kPrimaryColor : c.text,
+      contentTextStyle: TextStyle(
+        color: dark ? kOnPrimaryColor : c.background,
+        fontSize: 14,
+      ),
     ),
   );
 }

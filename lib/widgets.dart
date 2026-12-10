@@ -232,3 +232,36 @@ Future<void> showInfoDialog(BuildContext context) async {
     },
   );
 }
+
+// Clear notifications when navigating between full pages, not dialogs.
+final pageSnackBarKey = GlobalKey<ScaffoldMessengerState>();
+final pageSnackBarObserver = _PageSnackBarObserver();
+
+void clearPageSnackBars(BuildContext context) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  messenger?.clearSnackBars();
+  messenger?.removeCurrentSnackBar();
+}
+
+class _PageSnackBarObserver extends NavigatorObserver {
+  void _clear() {
+    final messenger = pageSnackBarKey.currentState;
+    messenger?.clearSnackBars();
+    messenger?.removeCurrentSnackBar();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PageRoute && previousRoute != null) _clear();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PageRoute) _clear();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (newRoute is PageRoute || oldRoute is PageRoute) _clear();
+  }
+}

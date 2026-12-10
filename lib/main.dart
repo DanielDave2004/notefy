@@ -30,6 +30,8 @@ class MainApp extends StatelessWidget {
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
           themeMode: mode,
+          scaffoldMessengerKey: pageSnackBarKey,
+          navigatorObservers: [pageSnackBarObserver],
           home: const myHomePage(),
         );
       },
@@ -98,6 +100,7 @@ class _MainState extends State<myHomePage> {
   }
 
   void _goTo(int index) {
+    if (index != _tab) clearPageSnackBars(context);
     _searchController.clear();
     setState(() {
       _tab = index;
@@ -111,12 +114,14 @@ class _MainState extends State<myHomePage> {
 
   // ===== CREATE =====
   Future<void> _addNote() async {
+    final sourceTab = _tab;
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (context) => const EditNote()),
     );
     await _refresh();
-    if (saved == true && mounted) {
+    if (saved == true && mounted && _tab == sourceTab &&
+        ModalRoute.of(context)?.isCurrent == true) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Note saved')),
       );
@@ -125,12 +130,14 @@ class _MainState extends State<myHomePage> {
 
   // ===== READ (description) / UPDATE / DELETE happen in the detail screen =====
   Future<void> _openNote(Map<String, String> note) async {
+    final sourceTab = _tab;
     final deleted = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (context) => NoteDetail(note: note)),
     );
     await _refresh();
-    if (deleted == true && mounted) {
+    if (deleted == true && mounted && _tab == sourceTab &&
+        ModalRoute.of(context)?.isCurrent == true) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Note deleted')),
       );
