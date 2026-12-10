@@ -197,7 +197,10 @@ Future<void> showInfoDialog(BuildContext context) async {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
-                child: Text('Version 1.0.0 · Portfolio Demo', style: TextStyle(color: muted)),
+                child: Text(
+                  'Version 1.0.0 · Portfolio Demo',
+                  style: TextStyle(color: muted),
+                ),
               ),
               const SizedBox(height: 14),
               const Text(
@@ -208,18 +211,18 @@ Future<void> showInfoDialog(BuildContext context) async {
               const SizedBox(height: 16),
               infoRow(Icons.edit_note, 'Create, read, edit and delete notes'),
               infoRow(Icons.star_outline, 'Star and pin important notes'),
-              infoRow(Icons.grid_view, 'Sort notes and switch between list and grid'),
+              infoRow(
+                Icons.grid_view,
+                'Sort notes and switch between list and grid',
+              ),
               infoRow(Icons.restore, 'Recover deleted notes within 30 days'),
-              infoRow(Icons.download_outlined, 'Back up, restore, share and export notes'),
+              infoRow(
+                Icons.download_outlined,
+                'Back up, restore, share and export notes',
+              ),
               infoRow(Icons.search, 'Search by title or description'),
-              infoRow(
-                Icons.palette_outlined,
-                'Light and dark mode',
-              ),
-              infoRow(
-                Icons.folder_outlined,
-                "Saved on your phone",
-              ),
+              infoRow(Icons.palette_outlined, 'Light and dark mode'),
+              infoRow(Icons.folder_outlined, "Saved on your phone"),
             ],
           ),
         ),

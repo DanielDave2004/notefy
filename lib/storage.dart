@@ -99,7 +99,11 @@ Future<List<Map<String, String>>> _readNotes(Directory folder) async {
     final name = _fileName(entity.path);
     final index = content.indexOf('\n');
     final rawTitle = index == -1 ? content : content.substring(0, index);
-    final created = int.tryParse(RegExp(r'^note_(\d+)\.txt$').firstMatch(name)?.group(1) ?? '') ?? modified;
+    final created =
+        int.tryParse(
+          RegExp(r'^note_(\d+)\.txt$').firstMatch(name)?.group(1) ?? '',
+        ) ??
+        modified;
     notes.add({
       'path': entity.path,
       'title': rawTitle.trim().isEmpty ? 'No Title' : rawTitle,
@@ -110,7 +114,9 @@ Future<List<Map<String, String>>> _readNotes(Directory folder) async {
       'pinned': pins.contains(name) ? '1' : '0',
     });
   }
-  notes.sort((a, b) => int.parse(b['modified']!).compareTo(int.parse(a['modified']!)));
+  notes.sort(
+    (a, b) => int.parse(b['modified']!).compareTo(int.parse(a['modified']!)),
+  );
   return notes;
 }
 
@@ -144,8 +150,11 @@ Future<void> deleteNote(String path) async {
   final trash = await _trashFolder();
   final name = _fileName(path);
   final destination = '${trash.path}/$name';
-  if (await File(destination).exists()) throw StateError('A deleted note already has this name.');
-  await File('$destination.deleted').writeAsString('${DateTime.now().millisecondsSinceEpoch}', flush: true);
+  if (await File(destination).exists())
+    throw StateError('A deleted note already has this name.');
+  await File(
+    '$destination.deleted',
+  ).writeAsString('${DateTime.now().millisecondsSinceEpoch}', flush: true);
   await file.rename(destination);
 }
 
@@ -167,14 +176,17 @@ Future<List<Map<String, String>>> loadDeletedNotes() async {
       result.add({...note, 'deleted': '$timestamp'});
     }
   }
-  result.sort((a, b) => int.parse(b['deleted']!).compareTo(int.parse(a['deleted']!)));
+  result.sort(
+    (a, b) => int.parse(b['deleted']!).compareTo(int.parse(a['deleted']!)),
+  );
   return result;
 }
 
 Future<void> restoreDeletedNote(String path) async {
   final root = await getNotefyFolder();
   final target = File('${root.path}/${_fileName(path)}');
-  if (await target.exists()) throw StateError('A note with this name already exists.');
+  if (await target.exists())
+    throw StateError('A note with this name already exists.');
   await File(path).rename(target.path);
   final marker = File('$path.deleted');
   if (await marker.exists()) await marker.delete();
@@ -267,7 +279,9 @@ Future<Set<String>> _loadPins() async {
 
 Future<void> _savePins(Set<String> pins) async {
   final folder = await getNotefyFolder();
-  await File('${folder.path}/pins.cfg').writeAsString(pins.join('\n'), flush: true);
+  await File(
+    '${folder.path}/pins.cfg',
+  ).writeAsString(pins.join('\n'), flush: true);
 }
 
 Future<void> togglePin(String path) async {
@@ -280,7 +294,9 @@ Future<void> togglePin(String path) async {
 Future<Map<String, dynamic>> loadViewPreferences() async {
   final folder = await getNotefyFolder();
   try {
-    final data = jsonDecode(await File('${folder.path}/view.json').readAsString());
+    final data = jsonDecode(
+      await File('${folder.path}/view.json').readAsString(),
+    );
     if (data is Map<String, dynamic>) return data;
   } catch (_) {
     // Missing or damaged preferences use defaults.
@@ -290,7 +306,9 @@ Future<Map<String, dynamic>> loadViewPreferences() async {
 
 Future<void> saveViewPreferences(String sort, bool grid) async {
   final folder = await getNotefyFolder();
-  await File('${folder.path}/view.json').writeAsString(jsonEncode({'sort': sort, 'grid': grid}), flush: true);
+  await File(
+    '${folder.path}/view.json',
+  ).writeAsString(jsonEncode({'sort': sort, 'grid': grid}), flush: true);
 }
 
 Future<String> createBackup() async {
@@ -299,6 +317,7 @@ Future<String> createBackup() async {
   Map<String, String> portable(Map<String, String> note) {
     return Map<String, String>.of(note)..remove('path');
   }
+
   return const JsonEncoder.withIndent('  ').convert({
     'format': 'notefy-backup',
     'version': 1,
@@ -312,24 +331,37 @@ Future<String> createBackup() async {
 // Validate the complete backup before writing. Merge rather than overwrite.
 Future<int> restoreBackup(String content) async {
   final data = jsonDecode(content);
-  if (data is! Map || data['format'] != 'notefy-backup' || data['version'] != 1 ||
-      data['notes'] is! List || data['deleted'] is! List) {
+  if (data is! Map ||
+      data['format'] != 'notefy-backup' ||
+      data['version'] != 1 ||
+      data['notes'] is! List ||
+      data['deleted'] is! List) {
     throw const FormatException('Not a supported Notefy backup.');
   }
   final entries = <Map<String, String>>[];
   for (final group in ['notes', 'deleted']) {
     for (final item in data[group] as List) {
-      if (item is! Map || item['title'] is! String || item['description'] is! String ||
+      if (item is! Map ||
+          item['title'] is! String ||
+          item['description'] is! String ||
           (item['title'] as String).contains(RegExp(r'[\r\n]')) ||
-          item['created'] is! String || item['modified'] is! String ||
+          item['created'] is! String ||
+          item['modified'] is! String ||
           int.tryParse(item['created'] as String) == null ||
           int.tryParse(item['modified'] as String) == null ||
-          (group == 'deleted' && (item['deleted'] is! String || int.tryParse(item['deleted'] as String) == null))) {
+          (group == 'deleted' &&
+              (item['deleted'] is! String ||
+                  int.tryParse(item['deleted'] as String) == null))) {
         throw const FormatException('Invalid note in backup.');
       }
-      for (final key in ['created', 'modified', if (group == 'deleted') 'deleted']) {
+      for (final key in [
+        'created',
+        'modified',
+        if (group == 'deleted') 'deleted',
+      ]) {
         final value = int.parse(item[key] as String);
-        if (value < 0 || value > 8640000000000000) throw const FormatException('Invalid note date.');
+        if (value < 0 || value > 8640000000000000)
+          throw const FormatException('Invalid note date.');
       }
       entries.add({
         'title': item['title'] as String,
@@ -349,14 +381,35 @@ Future<int> restoreBackup(String content) async {
   final pins = await _loadPins();
   var count = 0;
   for (final note in entries) {
-    if (existing.any((n) => n['title'] == note['title'] && n['description'] == note['description'] && n['created'] == note['created'] && n['deleted'] == note['deleted'])) continue;
+    if (existing.any(
+      (n) =>
+          n['title'] == note['title'] &&
+          n['description'] == note['description'] &&
+          n['created'] == note['created'] &&
+          n['deleted'] == note['deleted'],
+    ))
+      continue;
     final deleted = note['deleted'];
-    if (deleted != null && DateTime.now().millisecondsSinceEpoch - int.parse(deleted) >= const Duration(days: 30).inMilliseconds) continue;
-    final file = await _newNoteFile(folder, created: int.parse(note['created']!));
-    final target = deleted == null ? file : File('${trash.path}/${_fileName(file.path)}');
-    await target.writeAsString('${note['title']}\n${note['description']}', flush: true);
-    await target.setLastModified(DateTime.fromMillisecondsSinceEpoch(int.parse(note['modified']!)));
-    if (deleted != null) await File('${target.path}.deleted').writeAsString(deleted);
+    if (deleted != null &&
+        DateTime.now().millisecondsSinceEpoch - int.parse(deleted) >=
+            const Duration(days: 30).inMilliseconds)
+      continue;
+    final file = await _newNoteFile(
+      folder,
+      created: int.parse(note['created']!),
+    );
+    final target = deleted == null
+        ? file
+        : File('${trash.path}/${_fileName(file.path)}');
+    await target.writeAsString(
+      '${note['title']}\n${note['description']}',
+      flush: true,
+    );
+    await target.setLastModified(
+      DateTime.fromMillisecondsSinceEpoch(int.parse(note['modified']!)),
+    );
+    if (deleted != null)
+      await File('${target.path}.deleted').writeAsString(deleted);
     if (note['favorite'] == '1') favorites.add(_fileName(target.path));
     if (note['pinned'] == '1') pins.add(_fileName(target.path));
     existing.add(note);

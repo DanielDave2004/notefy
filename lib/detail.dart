@@ -25,7 +25,13 @@ class _NoteDetailState extends State<NoteDetail> {
     try {
       if (action == 'pin') {
         await togglePin(_note['path']!);
-        if (mounted) setState(() => _note = {..._note, 'pinned': _note['pinned'] == '1' ? '0' : '1'});
+        if (mounted)
+          setState(
+            () => _note = {
+              ..._note,
+              'pinned': _note['pinned'] == '1' ? '0' : '1',
+            },
+          );
       } else if (action == 'share') {
         await shareNote(_note);
       } else if (action == 'export') {
@@ -71,9 +77,9 @@ class _NoteDetailState extends State<NoteDetail> {
       if (updated.isNotEmpty) {
         setState(() => _note = updated.first);
         if (ModalRoute.of(context)?.isCurrent == true) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Note updated')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Note updated')));
         }
       }
     }
@@ -135,12 +141,20 @@ class _NoteDetailState extends State<NoteDetail> {
             onPressed: _busy ? null : _toggleFavorite,
           ),
           PopupMenuButton<String>(
-            tooltip: 'Note Actions', enabled: !_busy, onSelected: _action,
+            tooltip: 'Note Actions',
+            enabled: !_busy,
+            onSelected: _action,
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'pin', child: Text(_note['pinned'] == '1' ? 'Unpin Note' : 'Pin Note')),
+              PopupMenuItem(
+                value: 'pin',
+                child: Text(_note['pinned'] == '1' ? 'Unpin Note' : 'Pin Note'),
+              ),
               const PopupMenuItem(value: 'share', child: Text('Share Note')),
               const PopupMenuItem(value: 'export', child: Text('Export TXT')),
-              const PopupMenuItem(value: 'theme', child: Text('Toggle Dark Mode')),
+              const PopupMenuItem(
+                value: 'theme',
+                child: Text('Toggle Dark Mode'),
+              ),
               const PopupMenuItem(value: 'delete', child: Text('Delete Note')),
             ],
           ),

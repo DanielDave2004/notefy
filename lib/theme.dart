@@ -114,8 +114,18 @@ String formatDate(String millis) {
   if (diff == 1) return 'Yesterday, $time';
 
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   final date = '${months[d.month - 1]} ${d.day}';
   return d.year == now.year ? date : '$date, ${d.year}';
@@ -125,20 +135,21 @@ ThemeData buildTheme(Brightness brightness) {
   final bool dark = brightness == Brightness.dark;
   final NotefyColors c = NotefyColors.from(kPrimaryColor, brightness);
 
-  final ColorScheme scheme = ColorScheme.fromSeed(
-    seedColor: kPrimaryColor,
-    brightness: brightness,
-  ).copyWith(
-    primary: kPrimaryColor,
-    onPrimary: kOnPrimaryColor,
-    secondary: c.strong,
-    onSecondary: kOnPrimaryColor,
-    secondaryContainer: kPrimaryColor,
-    onSecondaryContainer: kOnPrimaryColor,
-    tertiary: c.soft,
-    surface: c.surface,
-    onSurface: c.text,
-  );
+  final ColorScheme scheme =
+      ColorScheme.fromSeed(
+        seedColor: kPrimaryColor,
+        brightness: brightness,
+      ).copyWith(
+        primary: kPrimaryColor,
+        onPrimary: kOnPrimaryColor,
+        secondary: c.strong,
+        onSecondary: kOnPrimaryColor,
+        secondaryContainer: kPrimaryColor,
+        onSecondaryContainer: kOnPrimaryColor,
+        tertiary: c.soft,
+        surface: c.surface,
+        onSurface: c.text,
+      );
 
   OutlineInputBorder fieldBorder(Color color, double width) {
     return OutlineInputBorder(
@@ -173,9 +184,7 @@ ThemeData buildTheme(Brightness brightness) {
         foregroundColor: kOnPrimaryColor,
         minimumSize: const Size.fromHeight(48),
         textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -189,9 +198,7 @@ ThemeData buildTheme(Brightness brightness) {
         fontWeight: FontWeight.w700,
         fontSize: 16,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -228,9 +235,7 @@ ThemeData buildTheme(Brightness brightness) {
       }),
       trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.disabled)) return null;
-        return states.contains(WidgetState.selected)
-            ? kPrimaryColor
-            : c.muted;
+        return states.contains(WidgetState.selected) ? kPrimaryColor : c.muted;
       }),
       trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.disabled)) return null;
@@ -240,9 +245,7 @@ ThemeData buildTheme(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       elevation: 2,
       backgroundColor: dark ? kPrimaryColor : c.text,
       contentTextStyle: TextStyle(

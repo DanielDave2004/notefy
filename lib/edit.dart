@@ -48,7 +48,8 @@ class _EditNoteState extends State<EditNote> {
   }
 
   void _onChanged() {
-    final changed = _titleController.text != _initialTitle ||
+    final changed =
+        _titleController.text != _initialTitle ||
         _descriptionController.text != _initialDescription;
     if (changed != _dirty) {
       setState(() => _dirty = changed);
@@ -62,9 +63,9 @@ class _EditNoteState extends State<EditNote> {
 
     // completely empty note -> nothing to save
     if (title.isEmpty && description.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Write something first')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Write something first')));
       return;
     }
 

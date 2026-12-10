@@ -11,7 +11,13 @@ class SettingsPage extends StatefulWidget {
   final Future<void> Function() onRestored;
   final Future<void> Function() onOpenTrash;
 
-  const SettingsPage({super.key, required this.noteCount, required this.onBusyChanged, required this.onRestored, required this.onOpenTrash});
+  const SettingsPage({
+    super.key,
+    required this.noteCount,
+    required this.onBusyChanged,
+    required this.onRestored,
+    required this.onOpenTrash,
+  });
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -34,10 +40,14 @@ class _SettingsPageState extends State<SettingsPage> {
       if (restore) {
         final content = await pickBackup();
         if (content == null || !mounted) return;
-        final ok = await showConfirmDialog(context,
+        final ok = await showConfirmDialog(
+          context,
           title: 'Restore Backup?',
-          message: 'Import notes without replacing existing notes. Theme and view preferences will be restored.',
-          confirmText: 'Restore', icon: Icons.restore);
+          message:
+              'Import notes without replacing existing notes. Theme and view preferences will be restored.',
+          confirmText: 'Restore',
+          icon: Icons.restore,
+        );
         if (!ok || !mounted) return;
         final count = await restoreBackup(content);
         await widget.onRestored();
@@ -126,15 +136,27 @@ class _SettingsPageState extends State<SettingsPage> {
         ]),
         _label(context, 'Data Management'),
         _card(context, [
-          ListTile(leading: const Icon(Icons.delete_outline), title: const Text('Recently Deleted'),
-            subtitle: const Text('Recover notes within 30 days'), trailing: const Icon(Icons.chevron_right),
-            onTap: _busy ? null : widget.onOpenTrash),
+          ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: const Text('Recently Deleted'),
+            subtitle: const Text('Recover notes within 30 days'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _busy ? null : widget.onOpenTrash,
+          ),
           Divider(height: 1, color: borderColorOf(context)),
-          ListTile(leading: const Icon(Icons.download_outlined), title: const Text('Backup Notes'),
-            subtitle: const Text('Save notes and preferences as JSON'), onTap: _busy ? null : () => _backup(false)),
+          ListTile(
+            leading: const Icon(Icons.download_outlined),
+            title: const Text('Backup Notes'),
+            subtitle: const Text('Save notes and preferences as JSON'),
+            onTap: _busy ? null : () => _backup(false),
+          ),
           Divider(height: 1, color: borderColorOf(context)),
-          ListTile(leading: const Icon(Icons.upload_file), title: const Text('Restore Backup'),
-            subtitle: const Text('Import notes from a backup file'), onTap: _busy ? null : () => _backup(true)),
+          ListTile(
+            leading: const Icon(Icons.upload_file),
+            title: const Text('Restore Backup'),
+            subtitle: const Text('Import notes from a backup file'),
+            onTap: _busy ? null : () => _backup(true),
+          ),
           if (_busy) const LinearProgressIndicator(),
         ]),
         _label(context, 'About'),
