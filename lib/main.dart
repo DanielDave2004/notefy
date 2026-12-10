@@ -973,13 +973,7 @@ class _NoteCard extends StatelessWidget {
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          title,
-                          const SizedBox(height: 5),
-                          description,
-                          const SizedBox(height: 6),
-                          date,
-                        ],
+                        children: [title, const SizedBox(height: 6), date],
                       ),
                     ),
                     actions,

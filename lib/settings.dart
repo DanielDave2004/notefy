@@ -168,7 +168,7 @@ class _SettingsPageState extends State<SettingsPage> {
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
-              'Offline note-taking · Personal Portfolio Demo',
+              'Offline note-taking',
               style: TextStyle(color: muted),
             ),
             trailing: const Icon(Icons.chevron_right),
