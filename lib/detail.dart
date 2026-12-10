@@ -35,7 +35,7 @@ class _NoteDetailState extends State<NoteDetail> {
       } else if (action == 'share') {
         await shareNote(_note);
       } else if (action == 'export') {
-        if (await exportNote(_note)) _message('Note exported');
+        if (await exportNote(_note)) _message('Note Exported');
       } else if (action == 'delete') {
         await _confirmDelete();
       } else if (action == 'theme') {
@@ -79,7 +79,7 @@ class _NoteDetailState extends State<NoteDetail> {
         if (ModalRoute.of(context)?.isCurrent == true) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(const SnackBar(content: Text('Note updated')));
+          ).showSnackBar(const SnackBar(content: Text('Note Updated')));
         }
       }
     }
@@ -98,7 +98,7 @@ class _NoteDetailState extends State<NoteDetail> {
   Future<void> _confirmDelete() async {
     final confirm = await showConfirmDialog(
       context,
-      title: 'Delete note?',
+      title: 'Delete Note?',
       message: '"${_note['title']}" will move to Recently Deleted for 30 days.',
       confirmText: 'Delete',
       icon: Icons.delete_outline,
@@ -133,7 +133,7 @@ class _NoteDetailState extends State<NoteDetail> {
             onPressed: _busy ? null : _edit,
           ),
           IconButton(
-            tooltip: _isFavorite ? 'Remove from favorites' : 'Favorite',
+            tooltip: _isFavorite ? 'Remove from Favorites' : 'Favorite',
             icon: Icon(
               _isFavorite ? Icons.star : Icons.star_border,
               color: _isFavorite ? scheme.secondary : null,

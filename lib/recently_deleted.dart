@@ -41,7 +41,7 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
       }
       if (!mounted) return;
       setState(() => _notes = loadDeletedNotes());
-      _message(restore ? 'Note restored' : 'Note permanently deleted');
+      _message(restore ? 'Note Restored' : 'Note Permanently Deleted');
     } catch (_) {
       if (mounted) _message('Could not complete the action');
     } finally {
@@ -81,7 +81,7 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
                 if (notes.isEmpty)
                   const Padding(
                     padding: EdgeInsets.all(32),
-                    child: Center(child: Text('No deleted notes')),
+                    child: Center(child: Text('No Deleted Notes')),
                   ),
                 for (final note in notes)
                   Card(

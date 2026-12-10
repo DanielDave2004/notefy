@@ -84,10 +84,10 @@ class _EditNoteState extends State<EditNote> {
       // DIALOG: confirm the update
       final ok = await showConfirmDialog(
         context,
-        title: 'Update note?',
+        title: 'Update Note?',
         message: 'Your changes will replace the saved version of "$title".',
         confirmText: 'Update',
-        cancelText: 'Keep editing',
+        cancelText: 'Keep Editing',
         icon: Icons.edit_note,
       );
       if (!ok) return;
@@ -116,7 +116,7 @@ class _EditNoteState extends State<EditNote> {
           ? 'Your edits will not be saved.'
           : 'This note has not been saved yet and will be lost.',
       confirmText: 'Discard',
-      cancelText: 'Keep editing',
+      cancelText: 'Keep Editing',
       icon: Icons.delete_sweep_outlined,
     );
 
@@ -153,7 +153,7 @@ class _EditNoteState extends State<EditNote> {
             icon: const Icon(Icons.close),
             onPressed: _cancel,
           ),
-          title: Text(_isEditing ? 'Edit note' : 'New Note'),
+          title: Text(_isEditing ? 'Edit Note' : 'New Note'),
           actions: [
             const ThemeToggleButton(),
 

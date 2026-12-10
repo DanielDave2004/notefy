@@ -172,8 +172,8 @@ class _MainState extends State<myHomePage> {
       await _refresh();
       _message(
         action == 'delete'
-            ? 'Notes moved to Recently Deleted'
-            : 'Notes updated',
+            ? 'Notes Moved to Recently Deleted'
+            : 'Notes Updated',
       );
     } catch (_) {
       await _refresh();
@@ -193,7 +193,7 @@ class _MainState extends State<myHomePage> {
       } else if (action == 'share') {
         await shareNote(note);
       } else if (action == 'export') {
-        if (await exportNote(note)) _message('Note exported');
+        if (await exportNote(note)) _message('Note Exported');
       }
     } catch (_) {
       _message('Could not complete the action');
@@ -277,7 +277,7 @@ class _MainState extends State<myHomePage> {
         ModalRoute.of(context)?.isCurrent == true) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Note saved')));
+      ).showSnackBar(const SnackBar(content: Text('Note Saved')));
     }
   }
 
@@ -294,7 +294,7 @@ class _MainState extends State<myHomePage> {
         _tab == sourceTab &&
         ModalRoute.of(context)?.isCurrent == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Note moved to Recently Deleted')),
+        const SnackBar(content: Text('Note Moved to Recently Deleted')),
       );
     }
   }
@@ -481,21 +481,21 @@ class _MainState extends State<myHomePage> {
       content = _emptyState(
         context,
         Icons.edit_note,
-        'No notes yet',
+        'No Notes Yet',
         'Tap "New Note" to write your first one.',
       );
     } else if (favoritesTab && _favoriteCount == 0) {
       content = _emptyState(
         context,
         Icons.star_border,
-        'No favorites yet',
+        'No Favorites Yet',
         'Tap the star on a note to keep it here.',
       );
     } else if (visible.isEmpty) {
       content = _emptyState(
         context,
         Icons.search_off,
-        'No matches',
+        'No Matches',
         'Try a different word.',
       );
     } else {
@@ -859,16 +859,24 @@ class _NoteCard extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 13, color: muted),
     );
+    final double leadingSize = grid ? 34 : 48;
+    final double leadingIconSize = grid ? 21 : 28;
     final leading = selecting
-        ? Icon(
-            selected ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: scheme.secondary,
+        ? SizedBox.square(
+            dimension: leadingSize,
+            child: Center(
+              child: Icon(
+                selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: leadingSize,
+                color: scheme.secondary,
+              ),
+            ),
           )
         : ImagePlaceholder(
-            width: grid ? 34 : 48,
-            height: grid ? 34 : 48,
+            width: leadingSize,
+            height: leadingSize,
             radius: 12,
-            iconSize: grid ? 21 : 28,
+            iconSize: leadingIconSize,
             background: scheme.primary,
             iconColor: scheme.onPrimary,
           );

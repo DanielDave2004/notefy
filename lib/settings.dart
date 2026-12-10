@@ -53,7 +53,7 @@ class _SettingsPageState extends State<SettingsPage> {
         await widget.onRestored();
         _message('$count notes imported');
       } else {
-        if (await exportBackup()) _message('Backup saved');
+        if (await exportBackup()) _message('Backup Saved');
       }
     } catch (_) {
       _message(restore ? 'Could not restore backup' : 'Could not save backup');

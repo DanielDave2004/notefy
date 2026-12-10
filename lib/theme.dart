@@ -267,7 +267,7 @@ class ThemeToggleButton extends StatelessWidget {
       builder: (context, mode, child) {
         final isDark = mode == ThemeMode.dark;
         return IconButton(
-          tooltip: isDark ? 'Switch to light theme' : 'Switch to dark theme',
+          tooltip: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
           icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
           onPressed: toggleTheme,
         );
