@@ -9,10 +9,14 @@ import 'package:notefy/storage.dart';
 
 Future<bool> exportBackup() async {
   final data = await createBackup();
-  final date = DateTime.now().toIso8601String().substring(0, 10);
+  final timestamp = DateTime.now()
+      .toIso8601String()
+      .substring(0, 19)
+      .replaceFirst('T', '_')
+      .replaceAll(':', '-');
   return await FilePicker.saveFile(
         dialogTitle: 'Save Notefy Backup',
-        fileName: 'notefy-backup-$date.json',
+        fileName: 'notefy-backup-$timestamp.json',
         bytes: Uint8List.fromList(utf8.encode(data)),
       ) !=
       null;
