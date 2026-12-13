@@ -139,9 +139,12 @@ class _EditNoteState extends State<EditNote> {
 
     // completely empty note -> nothing to save
     if (title.isEmpty && description.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Write something first')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+          content: Text('Write something first'),
+        ),
+      );
       return;
     }
 
@@ -181,9 +184,12 @@ class _EditNoteState extends State<EditNote> {
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Could not save note')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+            content: Text('Could not save note'),
+          ),
+        );
         setState(() => _busy = false);
       }
     }
@@ -219,7 +225,10 @@ class _EditNoteState extends State<EditNote> {
         if (mounted) {
           setState(() => _busy = false);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not discard draft')),
+            const SnackBar(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+              content: Text('Could not discard draft'),
+            ),
           );
         }
       }

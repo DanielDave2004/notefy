@@ -52,9 +52,12 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
   void _message(String message) {
     if (ModalRoute.of(context)?.isCurrent != true) return;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+        content: Text(message),
+      ),
+    );
   }
 
   @override

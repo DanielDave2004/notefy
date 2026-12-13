@@ -130,7 +130,12 @@ class _MainState extends State<myHomePage> {
   void _message(String text) {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+        content: Text(text),
+      ),
+    );
   }
 
   void _select(Map<String, String> note) {
@@ -184,6 +189,7 @@ class _MainState extends State<myHomePage> {
     clearPageSnackBars(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
         content: Text(
           paths.length == 1
               ? 'Note Moved to Recently Deleted'
@@ -422,9 +428,12 @@ class _MainState extends State<myHomePage> {
         mounted &&
         _tab == sourceTab &&
         ModalRoute.of(context)?.isCurrent == true) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Note Saved')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+          content: Text('Note Saved'),
+        ),
+      );
     }
   }
 

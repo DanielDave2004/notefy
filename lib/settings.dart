@@ -34,7 +34,12 @@ class _SettingsPageState extends State<SettingsPage> {
   void _message(String text) {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+        content: Text(text),
+      ),
+    );
   }
 
   Future<void> _backup(bool restore) async {

@@ -23,7 +23,10 @@ class _ArchivedPageState extends State<ArchivedPage> {
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not unarchive note')),
+          const SnackBar(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+            content: Text('Could not unarchive note'),
+          ),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -75,6 +78,10 @@ class _ArchivedPageState extends State<ArchivedPage> {
                           if (deleted == true) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 19,
+                                ),
                                 content: const Text(
                                   'Note Moved to Recently Deleted',
                                 ),
@@ -94,6 +101,10 @@ class _ArchivedPageState extends State<ArchivedPage> {
                                           context,
                                         ).showSnackBar(
                                           const SnackBar(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 19,
+                                            ),
                                             content: Text(
                                               'Could not restore note',
                                             ),

@@ -255,14 +255,15 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      elevation: 2,
+      insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 0,
       backgroundColor: dark ? kPrimaryColor : c.text,
       actionTextColor: dark ? kOnPrimaryColor : kPrimaryColor,
       contentTextStyle: TextStyle(
         color: dark ? kOnPrimaryColor : c.background,
         fontSize: 14,
+        fontWeight: FontWeight.w500,
       ),
     ),
   );

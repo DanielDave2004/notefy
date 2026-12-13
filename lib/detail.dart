@@ -67,7 +67,12 @@ class _NoteDetailState extends State<NoteDetail> {
   void _message(String text) {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+        content: Text(text),
+      ),
+    );
   }
 
   bool get _isFavorite => _note['favorite'] == '1';
@@ -93,9 +98,12 @@ class _NoteDetailState extends State<NoteDetail> {
       if (updated.isNotEmpty) {
         setState(() => _note = updated.first);
         if (ModalRoute.of(context)?.isCurrent == true) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Note Updated')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+              content: Text('Note Updated'),
+            ),
+          );
         }
       }
     }
