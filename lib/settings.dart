@@ -29,6 +29,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   bool _busy = false;
+  bool? _restoring;
 
   void _message(String text) {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
@@ -38,7 +39,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _backup(bool restore) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _restoring = restore;
+    });
     widget.onBusyChanged(true);
     try {
       if (restore) {
@@ -63,10 +67,26 @@ class _SettingsPageState extends State<SettingsPage> {
       _message(restore ? 'Could not restore backup' : 'Could not save backup');
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() {
+          _busy = false;
+          _restoring = null;
+        });
         widget.onBusyChanged(false);
       }
     }
+  }
+
+  Widget _transferIndicator(bool restore) {
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: _busy && _restoring == restore
+          ? const Padding(
+              padding: EdgeInsets.all(3),
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.chevron_right),
+    );
   }
 
   Widget _label(BuildContext context, String text) {
@@ -115,35 +135,13 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  mode == ThemeMode.system
-                      ? 'Following device'
-                      : mode == ThemeMode.dark
-                      ? 'On'
-                      : 'Off',
+                  mode == ThemeMode.dark ? 'On' : 'Off',
                   style: TextStyle(color: muted),
                 ),
-                value: Theme.of(context).brightness == Brightness.dark,
+                value: mode == ThemeMode.dark,
                 onChanged: _busy ? null : (_) => toggleTheme(),
               );
             },
-          ),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: themeNotifier,
-            builder: (context, mode, _) => SwitchListTile(
-              secondary: const Icon(Icons.phone_android),
-              title: const Text('System Theme'),
-              subtitle: const Text('Follow device appearance'),
-              value: mode == ThemeMode.system,
-              onChanged: _busy
-                  ? null
-                  : (value) => setThemeMode(
-                      value
-                          ? ThemeMode.system
-                          : (Theme.of(context).brightness == Brightness.dark
-                                ? ThemeMode.dark
-                                : ThemeMode.light),
-                    ),
-            ),
           ),
         ]),
         _label(context, 'Storage'),
@@ -184,6 +182,7 @@ class _SettingsPageState extends State<SettingsPage> {
             leading: const Icon(Icons.download_outlined),
             title: const Text('Backup Notes'),
             subtitle: const Text('Save notes and preferences as JSON'),
+            trailing: _transferIndicator(false),
             onTap: _busy ? null : () => _backup(false),
           ),
           Divider(height: 1, color: borderColorOf(context)),
@@ -191,9 +190,9 @@ class _SettingsPageState extends State<SettingsPage> {
             leading: const Icon(Icons.upload_file),
             title: const Text('Restore Backup'),
             subtitle: const Text('Import notes from a backup file'),
+            trailing: _transferIndicator(true),
             onTap: _busy ? null : () => _backup(true),
           ),
-          if (_busy) const LinearProgressIndicator(),
         ]),
         _label(context, 'About'),
         _card(context, [

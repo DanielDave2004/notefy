@@ -136,32 +136,99 @@ class _NoteDetailState extends State<NoteDetail> {
   }
 
   Widget _lockedScreen() {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = mutedColorOf(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Locked Note')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.lock_outline, size: 54),
-              const SizedBox(height: 16),
-              const Text('This note is password protected.'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _busy ? null : () => _unlock(false),
-                child: const Text('View Note'),
+      appBar: AppBar(
+        title: const Text('Locked Note'),
+        actions: const [ThemeToggleButton()],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: borderColorOf(context)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          color: selectedTintOf(context),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 38,
+                          color: selectedColorOf(context),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'This Note Is Locked',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Enter your password to view its contents. Your note stays locked when you close it.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: muted, height: 1.5),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton.icon(
+                      onPressed: _busy ? null : () => _unlock(false),
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.lock_open_outlined),
+                      label: const Text('Unlock Note'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _unlock(true),
+                      icon: const Icon(Icons.lock_open_outlined),
+                      label: const Text('Remove Lock'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                        foregroundColor: selectedColorOf(context),
+                        side: BorderSide(color: borderColorOf(context)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: _busy ? null : _confirmDelete,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Delete Note'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              TextButton(
-                onPressed: _busy ? null : () => _unlock(true),
-                child: const Text('Remove Lock'),
-              ),
-              TextButton(
-                onPressed: _busy ? null : _confirmDelete,
-                child: const Text('Delete Note'),
-              ),
-              if (_busy) const CircularProgressIndicator(),
-            ],
+            ),
           ),
         ),
       ),
@@ -187,19 +254,49 @@ class _NoteDetailState extends State<NoteDetail> {
       } else {
         final plain = await decryptNote(_note, password);
         if (!mounted) return;
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(plain['title']!),
-            content: SingleChildScrollView(
-              child: FormattedNote(plain['description'] ?? ''),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Close'),
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              appBar: AppBar(
+                title: const Text('Protected Note'),
+                actions: const [ThemeToggleButton()],
               ),
-            ],
+              body: SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        plain['title']!,
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Icon(Icons.lock_outline, size: 16),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Read-only · Protected',
+                            style: TextStyle(
+                              color: mutedColorOf(context),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Divider(color: borderColorOf(context)),
+                      const SizedBox(height: 12),
+                      FormattedNote(plain['description'] ?? ''),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         );
       }

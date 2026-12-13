@@ -16,68 +16,160 @@ final _kdf = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 600000, bits: 256);
 Future<String?> requestPassword(
   BuildContext context, {
   required bool creating,
-}) async {
-  String password = '';
-  String confirmation = '';
-  String? error;
+}) {
   return showDialog<String>(
     context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text(creating ? 'Lock Note' : 'Unlock Note'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                creating
-                    ? 'Choose a strong password of at least 8 characters. Forgotten passwords cannot be recovered. Unsaved drafts will be discarded. Older backups or exports may still contain the original text.'
-                    : 'Enter the password for this note.',
-              ),
-              TextField(
-                obscureText: true,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  errorText: error,
-                ),
-                onChanged: (value) => password = value,
-              ),
-              if (creating)
-                TextField(
-                  obscureText: true,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm Password',
-                  ),
-                  onChanged: (value) => confirmation = value,
-                ),
-            ],
+    builder: (_) => _PasswordDialog(creating: creating),
+  );
+}
+
+class _PasswordDialog extends StatefulWidget {
+  final bool creating;
+
+  const _PasswordDialog({required this.creating});
+
+  @override
+  State<_PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<_PasswordDialog> {
+  final _password = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _visible = false;
+  bool _confirmationVisible = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final password = _password.text;
+    if (password.isEmpty) {
+      setState(() => _error = 'Enter your password.');
+      return;
+    }
+    if (widget.creating && password.length < 8) {
+      setState(() => _error = 'Use at least 8 characters.');
+      return;
+    }
+    if (widget.creating && password != _confirmation.text) {
+      setState(() => _error = 'Passwords do not match.');
+      return;
+    }
+    Navigator.pop(context, password);
+  }
+
+  Widget _field({required bool confirmation}) {
+    final visible = confirmation ? _confirmationVisible : _visible;
+    return TextField(
+      controller: confirmation ? _confirmation : _password,
+      obscureText: !visible,
+      autocorrect: false,
+      enableSuggestions: false,
+      enableIMEPersonalizedLearning: false,
+      textInputAction: !confirmation && widget.creating
+          ? TextInputAction.next
+          : TextInputAction.done,
+      onSubmitted: (_) {
+        if (confirmation || !widget.creating) _submit();
+      },
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
+      decoration: InputDecoration(
+        labelText: confirmation ? 'Confirm Password' : 'Password',
+        prefixIcon: const Icon(Icons.key_outlined),
+        suffixIcon: IconButton(
+          tooltip: visible ? 'Hide Password' : 'Show Password',
+          icon: Icon(
+            visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          ),
+          onPressed: () => setState(() {
+            if (confirmation) {
+              _confirmationVisible = !visible;
+            } else {
+              _visible = !visible;
+            }
+          }),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      scrollable: true,
+      icon: Center(
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: scheme.primary,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Icon(
+            widget.creating ? Icons.lock_outline : Icons.lock_open_outlined,
+            color: scheme.onPrimary,
+            size: 30,
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+      ),
+      title: Text(
+        widget.creating ? 'Lock Note' : 'Unlock Note',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontWeight: FontWeight.w800),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.creating
+                ? 'Choose a password to protect this note.'
+                : 'Enter your password to access this note.',
+            textAlign: TextAlign.center,
           ),
-          ElevatedButton(
-            onPressed: () {
-              if (password.isEmpty ||
-                  (creating &&
-                      (password.length < 8 || password != confirmation))) {
-                setState(() => error = 'Check your password');
-                return;
-              }
-              Navigator.pop(dialogContext, password);
-            },
-            child: Text(creating ? 'Lock' : 'Unlock'),
+          const SizedBox(height: 20),
+          _field(confirmation: false),
+          if (widget.creating) ...[
+            const SizedBox(height: 12),
+            _field(confirmation: true),
+            const SizedBox(height: 12),
+            const Text(
+              'Use at least 8 characters. Forgotten passwords cannot be recovered. Unsaved drafts will be discarded. Older backups and exports may still contain the original text.',
+              style: TextStyle(fontSize: 12, height: 1.4),
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: TextStyle(color: scheme.error, fontSize: 13)),
+          ],
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: _submit,
+            icon: Icon(
+              widget.creating ? Icons.lock_outline : Icons.lock_open_outlined,
+            ),
+            label: Text(widget.creating ? 'Lock Note' : 'Unlock Note'),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 Future<void> lockNote(Map<String, String> note, String password) async {

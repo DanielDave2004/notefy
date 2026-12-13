@@ -1,4 +1,3 @@
-import 'package:notefy/archived.dart';
 import 'package:notefy/note_lock.dart';
 import 'package:notefy/note_format.dart';
 import 'package:flutter/material.dart';
@@ -69,7 +68,12 @@ class _MainState extends State<myHomePage> {
     'az': 'Title A–Z',
     'za': 'Title Z–A',
   };
-  int _tab = 0; // 0 = Notes, 1 = Favorites, 2 = Settings
+  static const _notesTab = 0;
+  static const _favoritesTab = 1;
+  static const _lockedTab = 2;
+  static const _archiveTab = 3;
+  static const _settingsTab = 4;
+  int _tab = _notesTab;
 
   @override
   void initState() {
@@ -87,7 +91,7 @@ class _MainState extends State<myHomePage> {
   // ===== READ (all notes) =====
   Future<void> _refresh() async {
     try {
-      final notes = await loadNotes();
+      final notes = [...await loadNotes(), ...await loadArchivedNotes()];
       if (!mounted) return;
       setState(() {
         _notes = notes;
@@ -147,11 +151,7 @@ class _MainState extends State<myHomePage> {
 
   Future<void> _openArchive() async {
     if (_busy) return;
-    setState(() => _selected.clear());
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => const ArchivedPage()),
-    );
+    _goTo(_archiveTab);
     await _refresh();
   }
 
@@ -261,9 +261,10 @@ class _MainState extends State<myHomePage> {
         await togglePin(note['path']!);
         await _refresh();
       } else if (action == 'archive') {
-        await setArchived(note['path']!, true);
+        final archived = note['archived'] == '1';
+        await setArchived(note['path']!, !archived);
         await _refresh();
-        _message('Note Archived');
+        _message(archived ? 'Note Unarchived' : 'Note Archived');
       } else if (action == 'duplicate' && !isLocked(note)) {
         await saveButton('${note['title']} (Copy)', note['description'] ?? '');
         await _refresh();
@@ -288,15 +289,56 @@ class _MainState extends State<myHomePage> {
     }
   }
 
-  int get _favoriteCount => _notes.where((n) => n['favorite'] == '1').length;
+  Iterable<Map<String, String>> get _activeNotes =>
+      _notes.where((note) => note['archived'] != '1');
+
+  int get _favoriteCount =>
+      _activeNotes.where((note) => note['favorite'] == '1').length;
+  int get _lockedCount => _activeNotes.where(isLocked).length;
+  int get _archiveCount => _notes.length - _activeNotes.length;
+
+  Iterable<Map<String, String>> get _tabNotes {
+    switch (_tab) {
+      case _favoritesTab:
+        return _activeNotes.where((note) => note['favorite'] == '1');
+      case _lockedTab:
+        return _activeNotes.where(isLocked);
+      case _archiveTab:
+        return _notes.where((note) => note['archived'] == '1');
+      default:
+        return _activeNotes;
+    }
+  }
+
+  String get _tabTitle {
+    switch (_tab) {
+      case _favoritesTab:
+        return 'Favorites';
+      case _lockedTab:
+        return 'Locked Notes';
+      case _archiveTab:
+        return 'Archived Notes';
+      default:
+        return 'All Notes';
+    }
+  }
+
+  String get _searchHint {
+    switch (_tab) {
+      case _favoritesTab:
+        return 'Search favorites';
+      case _lockedTab:
+        return 'Search locked notes';
+      case _archiveTab:
+        return 'Search archived notes';
+      default:
+        return 'Search notes';
+    }
+  }
 
   // notes shown in the list (depends on the tab and the search text)
   List<Map<String, String>> get _visibleNotes {
-    Iterable<Map<String, String>> list = _notes;
-
-    if (_tab == 1) {
-      list = list.where((n) => n['favorite'] == '1');
-    }
+    Iterable<Map<String, String>> list = _tabNotes;
 
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase();
@@ -470,7 +512,11 @@ class _MainState extends State<myHomePage> {
                 ),
               ),
 
-        floatingActionButton: _tab == 2 || _selected.isNotEmpty
+        floatingActionButton:
+            (_tab == _settingsTab ||
+                    _tab == _lockedTab ||
+                    _tab == _archiveTab) ||
+                _selected.isNotEmpty
             ? null
             : FloatingActionButton.extended(
                 onPressed: _busy ? null : _addNote,
@@ -482,11 +528,11 @@ class _MainState extends State<myHomePage> {
         // ===== BODY: search bar + list (or settings) =====
         body: Column(
           children: [
-            if (_tab != 2) _buildSearch(context),
+            if (_tab != _settingsTab) _buildSearch(context),
             Expanded(
-              child: _tab == 2
+              child: _tab == _settingsTab
                   ? SettingsPage(
-                      noteCount: _notes.length,
+                      noteCount: _activeNotes.length,
                       onBusyChanged: (busy) {
                         if (mounted) setState(() => _busy = busy);
                       },
@@ -526,7 +572,7 @@ class _MainState extends State<myHomePage> {
           _selected.clear();
         }),
         decoration: InputDecoration(
-          hintText: _tab == 0 ? 'Search notes' : 'Search favorites',
+          hintText: _searchHint,
           prefixIcon: const Icon(Icons.search),
           suffixIcon: _query.isEmpty
               ? null
@@ -557,18 +603,31 @@ class _MainState extends State<myHomePage> {
     }
 
     final visible = _visibleNotes;
-    final favoritesTab = _tab == 1;
     final muted = mutedColorOf(context);
 
     Widget content;
-    if (_notes.isEmpty) {
+    if (_tab == _lockedTab && _lockedCount == 0) {
+      content = _emptyState(
+        context,
+        Icons.lock_outline,
+        'No Locked Notes',
+        'Lock a note from its options menu to keep it here.',
+      );
+    } else if (_tab == _archiveTab && _archiveCount == 0) {
+      content = _emptyState(
+        context,
+        Icons.archive_outlined,
+        'No Archived Notes',
+        'Archive a note from its options menu to keep it here.',
+      );
+    } else if (_tab == _notesTab && _activeNotes.isEmpty) {
       content = _emptyState(
         context,
         Icons.edit_note,
         'No Notes Yet',
         'Tap "New Note" to write your first one.',
       );
-    } else if (favoritesTab && _favoriteCount == 0) {
+    } else if (_tab == _favoritesTab && _favoriteCount == 0) {
       content = _emptyState(
         context,
         Icons.star_border,
@@ -641,14 +700,17 @@ class _MainState extends State<myHomePage> {
           padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
           child: Row(
             children: [
-              Text(
-                favoritesTab ? 'Favorites' : 'All Notes',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: Text(
+                  _tabTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              const Spacer(),
               Text(
                 visible.length == 1 ? '1 note' : '${visible.length} notes',
                 style: TextStyle(fontSize: 13, color: muted),
@@ -744,6 +806,16 @@ class _MainState extends State<myHomePage> {
             label: 'Favorites',
           ),
           NavigationDestination(
+            icon: Icon(Icons.lock_outline),
+            selectedIcon: Icon(Icons.lock),
+            label: 'Locked',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.archive_outlined),
+            selectedIcon: Icon(Icons.archive),
+            label: 'Archive',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
             label: 'Settings',
@@ -801,7 +873,7 @@ class _MainState extends State<myHomePage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${_notes.length} notes  ·  $_favoriteCount favorites',
+                  '${_activeNotes.length} notes  ·  $_favoriteCount favorites',
                   style: TextStyle(color: scheme.onPrimary, fontSize: 13),
                 ),
               ],
@@ -817,7 +889,7 @@ class _MainState extends State<myHomePage> {
                   const NoteIcon(),
                   'Notes',
                   0,
-                  count: _notes.length,
+                  count: _activeNotes.length,
                 ),
                 _drawerItem(
                   context,
@@ -828,17 +900,23 @@ class _MainState extends State<myHomePage> {
                 ),
                 _drawerItem(
                   context,
+                  const Icon(Icons.lock_outline),
+                  'Locked Notes',
+                  _lockedTab,
+                  count: _lockedCount,
+                ),
+                _drawerItem(
+                  context,
+                  const Icon(Icons.archive_outlined),
+                  'Archived Notes',
+                  _archiveTab,
+                  count: _archiveCount,
+                ),
+                _drawerItem(
+                  context,
                   const Icon(Icons.settings_outlined),
                   'Settings',
-                  2,
-                ),
-                ListTile(
-                  leading: const Icon(Icons.archive_outlined),
-                  title: const Text('Archived Notes'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _openArchive();
-                  },
+                  _settingsTab,
                 ),
                 ListTile(
                   leading: const Icon(Icons.file_open_outlined),
@@ -1028,9 +1106,11 @@ class _NoteCard extends StatelessWidget {
                   value: 'favorite',
                   child: Text(favorite ? 'Remove from Favorites' : 'Favorite'),
                 ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'archive',
-                child: Text('Archive Note'),
+                child: Text(
+                  note['archived'] == '1' ? 'Unarchive Note' : 'Archive Note',
+                ),
               ),
               if (!locked) ...[
                 const PopupMenuItem(

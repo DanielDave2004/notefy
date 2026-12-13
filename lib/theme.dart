@@ -9,22 +9,19 @@ final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 
 Future<void> loadThemeMode() async {
   final value = await loadThemePreference();
-  themeNotifier.value = ThemeMode.values.firstWhere(
-    (mode) => mode.name == value,
-  );
+  themeNotifier.value = value == 'dark' ? ThemeMode.dark : ThemeMode.light;
 }
 
 Future<void> setThemeMode(ThemeMode mode) async {
-  await saveThemePreference(mode.name);
-  themeNotifier.value = mode;
+  final next = mode == ThemeMode.dark ? ThemeMode.dark : ThemeMode.light;
+  await saveThemePreference(next.name);
+  themeNotifier.value = next;
 }
 
 Future<void> toggleTheme() async {
-  final dark = themeNotifier.value == ThemeMode.system
-      ? WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-            Brightness.dark
-      : themeNotifier.value == ThemeMode.dark;
-  await setThemeMode(dark ? ThemeMode.light : ThemeMode.dark);
+  await setThemeMode(
+    themeNotifier.value == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark,
+  );
 }
 
 // All the colors made from the main color

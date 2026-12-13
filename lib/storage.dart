@@ -429,7 +429,7 @@ Future<int> restoreBackup(String content) async {
   await _saveFavoriteNames(favorites);
   await _savePins(pins);
   await _saveArchived(archived);
-  if (['light', 'dark', 'system'].contains(data['themeMode'])) {
+  if (['light', 'dark'].contains(data['themeMode'])) {
     await saveThemePreference(data['themeMode'] as String);
   } else if (data['dark'] is bool) {
     await saveIsDark(data['dark'] as bool);
@@ -480,12 +480,15 @@ Future<String> loadThemePreference() async {
   final file = File('${root.path}/theme.cfg');
   if (!await file.exists()) return 'light';
   final value = (await file.readAsString()).trim();
-  return ['light', 'dark', 'system'].contains(value) ? value : 'light';
+  // Older system-theme preferences fall back to manual Light Mode.
+  return value == 'dark' ? 'dark' : 'light';
 }
 
 Future<void> saveThemePreference(String value) async {
   final root = await getNotefyFolder();
-  await File('${root.path}/theme.cfg').writeAsString(value, flush: true);
+  await File(
+    '${root.path}/theme.cfg',
+  ).writeAsString(value == 'dark' ? 'dark' : 'light', flush: true);
 }
 
 Future<File> _draftFile(String? path) async {
