@@ -856,162 +856,180 @@ class _MainState extends State<myHomePage> {
         child: Column(
           children: [
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(12),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
-                    child: Column(
-                      children: [
-                        Row(
+              child: ClipRect(
+                child: Material(
+                  color: theme.scaffoldBackgroundColor,
+                  child: ListView(
+                    clipBehavior: Clip.hardEdge,
+                    padding: const EdgeInsets.all(12),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+                        child: Column(
                           children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(14),
-                              child: Image.asset(
-                                'assets/images/app_icon/icon.png',
-                                width: 48,
-                                height: 48,
-                                fit: BoxFit.cover,
-                              ),
+                            Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Image.asset(
+                                    'assets/images/app_icon/icon.png',
+                                    width: 48,
+                                    height: 48,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Notefy',
+                                        style: theme.textTheme.titleLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                      Text(
+                                        'Your Personal Notebook',
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Close Menu',
+                                  onPressed: () =>
+                                      _scaffoldKey.currentState?.closeDrawer(),
+                                  icon: const Icon(Icons.close),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scheme.surface,
+                                border: Border.all(color: borderColor),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
                                 children: [
-                                  Text(
-                                    'Notefy',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                                  _drawerStat(
+                                    context,
+                                    'Notes',
+                                    _activeNotes.length,
                                   ),
-                                  Text(
-                                    'Your Personal Notebook',
-                                    style: theme.textTheme.bodySmall,
+                                  _drawerStat(
+                                    context,
+                                    'Favorites',
+                                    _favoriteCount,
                                   ),
+                                  _drawerStat(context, 'Locked', _lockedCount),
                                 ],
                               ),
                             ),
-                            IconButton(
-                              tooltip: 'Close Menu',
-                              onPressed: () =>
-                                  _scaffoldKey.currentState?.closeDrawer(),
-                              icon: const Icon(Icons.close),
-                            ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                            horizontal: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: scheme.surface,
-                            border: Border.all(color: borderColor),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              _drawerStat(
-                                context,
-                                'Notes',
-                                _activeNotes.length,
-                              ),
-                              _drawerStat(context, 'Favorites', _favoriteCount),
-                              _drawerStat(context, 'Locked', _lockedCount),
-                            ],
-                          ),
+                      ),
+                      Divider(color: borderColor),
+                      _drawerSection(context, 'Library'),
+                      _drawerItem(
+                        context,
+                        const NoteIcon(),
+                        'Notes',
+                        _notesTab,
+                        count: _activeNotes.length,
+                      ),
+                      _drawerItem(
+                        context,
+                        const Icon(Icons.star_outline),
+                        'Favorites',
+                        _favoritesTab,
+                        count: _favoriteCount,
+                      ),
+                      _drawerItem(
+                        context,
+                        const Icon(Icons.lock_outline),
+                        'Locked',
+                        _lockedTab,
+                        count: _lockedCount,
+                      ),
+                      _drawerItem(
+                        context,
+                        const Icon(Icons.archive_outlined),
+                        'Archive',
+                        _archiveTab,
+                        count: _archiveCount,
+                      ),
+                      Divider(color: borderColor, height: 24),
+                      _drawerSection(context, 'Management'),
+                      ListTile(
+                        leading: const Icon(Icons.delete_outline),
+                        title: const Text('Recently Deleted'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _openTrash();
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.file_open_outlined),
+                        title: const Text('Import TXT'),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _importText();
+                        },
+                      ),
+                      _drawerItem(
+                        context,
+                        const Icon(Icons.settings_outlined),
+                        'Settings',
+                        _settingsTab,
+                      ),
+                      Divider(color: borderColor, height: 24),
+                      ValueListenableBuilder<ThemeMode>(
+                        valueListenable: themeNotifier,
+                        builder: (context, mode, _) => SwitchListTile(
+                          secondary: const Icon(Icons.dark_mode_outlined),
+                          title: const Text('Dark Mode'),
+                          value: mode == ThemeMode.dark,
+                          onChanged: (_) => toggleTheme(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Keep the footer outside the scrollable drawer content.
+            ColoredBox(
+              color: theme.scaffoldBackgroundColor,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Divider(color: borderColor, height: 1),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Notefy · Version 1.0.0',
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Designed for offline note-taking.',
+                          style: theme.textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
-                  Divider(color: borderColor),
-                  _drawerSection(context, 'Library'),
-                  _drawerItem(
-                    context,
-                    const NoteIcon(),
-                    'Notes',
-                    _notesTab,
-                    count: _activeNotes.length,
-                  ),
-                  _drawerItem(
-                    context,
-                    const Icon(Icons.star_outline),
-                    'Favorites',
-                    _favoritesTab,
-                    count: _favoriteCount,
-                  ),
-                  _drawerItem(
-                    context,
-                    const Icon(Icons.lock_outline),
-                    'Locked',
-                    _lockedTab,
-                    count: _lockedCount,
-                  ),
-                  _drawerItem(
-                    context,
-                    const Icon(Icons.archive_outlined),
-                    'Archive',
-                    _archiveTab,
-                    count: _archiveCount,
-                  ),
-                  Divider(color: borderColor, height: 24),
-                  _drawerSection(context, 'Management'),
-                  ListTile(
-                    leading: const Icon(Icons.delete_outline),
-                    title: const Text('Recently Deleted'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _openTrash();
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.file_open_outlined),
-                    title: const Text('Import TXT'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _importText();
-                    },
-                  ),
-                  _drawerItem(
-                    context,
-                    const Icon(Icons.settings_outlined),
-                    'Settings',
-                    _settingsTab,
-                  ),
-                  Divider(color: borderColor, height: 24),
-                  ValueListenableBuilder<ThemeMode>(
-                    valueListenable: themeNotifier,
-                    builder: (context, mode, _) => SwitchListTile(
-                      secondary: const Icon(Icons.dark_mode_outlined),
-                      title: const Text('Dark Mode'),
-                      value: mode == ThemeMode.dark,
-                      onChanged: (_) => toggleTheme(),
-                    ),
-                  ),
                 ],
-              ),
-            ),
-            Divider(color: borderColor, height: 1),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Notefy · Version 1.0.0',
-                      style: theme.textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Designed for offline note-taking.',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
               ),
             ),
           ],
@@ -1060,23 +1078,33 @@ class _MainState extends State<myHomePage> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        selected: _tab == index,
-        selectedTileColor: selectedTintOf(context),
-        selectedColor: selectedColorOf(context),
-        leading: icon,
-        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        trailing: count == null
-            ? null
-            : Text(
-                '$count',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-        onTap: () {
-          Navigator.pop(context); // close the drawer
-          _goTo(index);
-        },
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          selected: _tab == index,
+          selectedTileColor: selectedTintOf(context),
+          selectedColor: selectedColorOf(context),
+          leading: icon,
+          title: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          trailing: count == null
+              ? null
+              : Text(
+                  '$count',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+          onTap: () {
+            Navigator.pop(context); // close the drawer
+            _goTo(index);
+          },
+        ),
       ),
     );
   }
