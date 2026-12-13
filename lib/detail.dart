@@ -56,8 +56,6 @@ class _NoteDetailState extends State<NoteDetail> {
         if (await exportNote(_note)) _message('Note Exported');
       } else if (action == 'delete') {
         await _confirmDelete();
-      } else if (action == 'theme') {
-        await toggleTheme();
       }
     } catch (_) {
       _message('Could not complete the action');
@@ -331,6 +329,7 @@ class _NoteDetailState extends State<NoteDetail> {
             ),
             onPressed: _busy ? null : _toggleFavorite,
           ),
+          const ThemeToggleButton(),
           PopupMenuButton<String>(
             tooltip: 'Note Actions',
             enabled: !_busy,
@@ -352,13 +351,9 @@ class _NoteDetailState extends State<NoteDetail> {
                 child: Text('Duplicate Note'),
               ),
               const PopupMenuItem(value: 'lock', child: Text('Lock Note')),
-              const PopupMenuItem(value: 'pdf', child: Text('Export PDF')),
               const PopupMenuItem(value: 'share', child: Text('Share Note')),
               const PopupMenuItem(value: 'export', child: Text('Export TXT')),
-              const PopupMenuItem(
-                value: 'theme',
-                child: Text('Toggle Dark Mode'),
-              ),
+              const PopupMenuItem(value: 'pdf', child: Text('Export PDF')),
             ],
           ),
           const SizedBox(width: 4),

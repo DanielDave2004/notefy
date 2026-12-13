@@ -581,7 +581,7 @@ class _MainState extends State<myHomePage> {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: TextField(
         controller: _searchController,
         textInputAction: TextInputAction.search,
@@ -692,7 +692,7 @@ class _MainState extends State<myHomePage> {
                     .clamp(1, 4)
                     .toInt();
                 return GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
                     mainAxisExtent: 190,
@@ -705,7 +705,7 @@ class _MainState extends State<myHomePage> {
               },
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
               itemCount: visible.length,
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (_, index) => card(index),
@@ -715,7 +715,7 @@ class _MainState extends State<myHomePage> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(22, 4, 22, 8),
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 2),
           child: Row(
             children: [
               Expanded(
@@ -989,16 +989,6 @@ class _MainState extends State<myHomePage> {
                         const Icon(Icons.settings_outlined),
                         'Settings',
                         _settingsTab,
-                      ),
-                      Divider(color: borderColor, height: 24),
-                      ValueListenableBuilder<ThemeMode>(
-                        valueListenable: themeNotifier,
-                        builder: (context, mode, _) => SwitchListTile(
-                          secondary: const Icon(Icons.dark_mode_outlined),
-                          title: const Text('Dark Mode'),
-                          value: mode == ThemeMode.dark,
-                          onChanged: (_) => toggleTheme(),
-                        ),
                       ),
                     ],
                   ),
