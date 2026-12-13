@@ -85,12 +85,15 @@ saveButton(String title, String description) async {
 Future<List<Map<String, String>>> loadNotes() async {
   final folder = await getNotefyFolder();
   await loadDeletedNotes(); // Expire trash when the app opens.
-  return _readNotes(folder);
+  return (await _readNotes(
+    folder,
+  )).where((note) => note['archived'] != '1').toList();
 }
 
 Future<List<Map<String, String>>> _readNotes(Directory folder) async {
   final favorites = await _loadFavoriteNames();
   final pins = await _loadPins();
+  final archived = await _loadArchived();
   final notes = <Map<String, String>>[];
   await for (final entity in folder.list()) {
     if (entity is! File || !entity.path.endsWith('.txt')) continue;
@@ -112,6 +115,7 @@ Future<List<Map<String, String>>> _readNotes(Directory folder) async {
       'created': '$created',
       'favorite': favorites.contains(name) ? '1' : '0',
       'pinned': pins.contains(name) ? '1' : '0',
+      'archived': archived.contains(name) ? '1' : '0',
     });
   }
   notes.sort(
@@ -202,6 +206,9 @@ Future<void> permanentlyDeleteNote(String path) async {
   final pins = await _loadPins();
   if (favorites.remove(name)) await _saveFavoriteNames(favorites);
   if (pins.remove(name)) await _savePins(pins);
+  final archived = await _loadArchived();
+  if (archived.remove(name)) await _saveArchived(archived);
+  await clearDraft(path);
 }
 
 // ===== FAVORITES =====
@@ -312,7 +319,7 @@ Future<void> saveViewPreferences(String sort, bool grid) async {
 }
 
 Future<String> createBackup() async {
-  final active = await loadNotes();
+  final active = await _readNotes(await getNotefyFolder());
   final deleted = await loadDeletedNotes();
   Map<String, String> portable(Map<String, String> note) {
     return Map<String, String>.of(note)..remove('path');
@@ -324,6 +331,7 @@ Future<String> createBackup() async {
     'notes': active.map(portable).toList(),
     'deleted': deleted.map(portable).toList(),
     'dark': await loadIsDark(),
+    'themeMode': await loadThemePreference(),
     'view': await loadViewPreferences(),
   });
 }
@@ -370,13 +378,15 @@ Future<int> restoreBackup(String content) async {
         'modified': item['modified'] as String,
         'favorite': item['favorite'] == '1' ? '1' : '0',
         'pinned': item['pinned'] == '1' ? '1' : '0',
+        'archived': item['archived'] == '1' ? '1' : '0',
         if (group == 'deleted') 'deleted': item['deleted'] as String,
       });
     }
   }
   final folder = await getNotefyFolder();
   final trash = await _trashFolder();
-  final existing = [...await loadNotes(), ...await loadDeletedNotes()];
+  final existing = [...await _readNotes(folder), ...await loadDeletedNotes()];
+  final archived = await _loadArchived();
   final favorites = await _loadFavoriteNames();
   final pins = await _loadPins();
   var count = 0;
@@ -412,15 +422,108 @@ Future<int> restoreBackup(String content) async {
       await File('${target.path}.deleted').writeAsString(deleted);
     if (note['favorite'] == '1') favorites.add(_fileName(target.path));
     if (note['pinned'] == '1') pins.add(_fileName(target.path));
+    if (note['archived'] == '1') archived.add(_fileName(target.path));
     existing.add(note);
     count++;
   }
   await _saveFavoriteNames(favorites);
   await _savePins(pins);
-  if (data['dark'] is bool) await saveIsDark(data['dark'] as bool);
+  await _saveArchived(archived);
+  if (['light', 'dark', 'system'].contains(data['themeMode'])) {
+    await saveThemePreference(data['themeMode'] as String);
+  } else if (data['dark'] is bool) {
+    await saveIsDark(data['dark'] as bool);
+  }
   final view = data['view'];
   if (view is Map && view['sort'] is String && view['grid'] is bool) {
     await saveViewPreferences(view['sort'] as String, view['grid'] as bool);
   }
   return count;
+}
+
+Future<Set<String>> _loadArchived() async {
+  final root = await getNotefyFolder();
+  final file = File('${root.path}/archive.cfg');
+  return await file.exists() ? (await file.readAsLines()).toSet() : <String>{};
+}
+
+Future<void> _saveArchived(Set<String> names) async {
+  final root = await getNotefyFolder();
+  await File(
+    '${root.path}/archive.cfg',
+  ).writeAsString(names.join('\n'), flush: true);
+}
+
+Future<void> setArchived(String path, bool value) async {
+  final names = await _loadArchived();
+  if (value) {
+    names.add(_fileName(path));
+  } else {
+    names.remove(_fileName(path));
+  }
+  await _saveArchived(names);
+}
+
+Future<List<Map<String, String>>> loadArchivedNotes() async {
+  return (await _readNotes(
+    await getNotefyFolder(),
+  )).where((note) => note['archived'] == '1').toList();
+}
+
+Future<void> undoDeletedNote(String originalPath) async {
+  final trash = await _trashFolder();
+  await restoreDeletedNote('${trash.path}/${_fileName(originalPath)}');
+}
+
+Future<String> loadThemePreference() async {
+  final root = await getNotefyFolder();
+  final file = File('${root.path}/theme.cfg');
+  if (!await file.exists()) return 'light';
+  final value = (await file.readAsString()).trim();
+  return ['light', 'dark', 'system'].contains(value) ? value : 'light';
+}
+
+Future<void> saveThemePreference(String value) async {
+  final root = await getNotefyFolder();
+  await File('${root.path}/theme.cfg').writeAsString(value, flush: true);
+}
+
+Future<File> _draftFile(String? path) async {
+  final root = await getApplicationDocumentsDirectory();
+  final folder = await Directory(
+    '${root.path}/notefy_drafts',
+  ).create(recursive: true);
+  return File('${folder.path}/${path == null ? 'new' : _fileName(path)}.json');
+}
+
+Future<Map<String, dynamic>?> loadDraft(String? path) async {
+  final file = await _draftFile(path);
+  if (!await file.exists()) return null;
+  final data = jsonDecode(await file.readAsString());
+  return data is Map<String, dynamic> ? data : null;
+}
+
+Future<void> saveDraft(String? path, String title, String description) async {
+  final file = await _draftFile(path);
+  final temp = File('${file.path}.tmp');
+  await temp.writeAsString(
+    jsonEncode({'title': title, 'description': description}),
+    flush: true,
+  );
+  await temp.rename(file.path);
+}
+
+Future<void> clearDraft(String? path) async {
+  final file = await _draftFile(path);
+  if (await file.exists()) await file.delete();
+}
+
+Future<void> replaceNoteSafely(
+  String path,
+  String title,
+  String description,
+) async {
+  final temp = File('$path.tmp');
+  await temp.writeAsString('$title\n$description', flush: true);
+  await temp.rename(path);
 }

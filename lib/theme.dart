@@ -7,10 +7,24 @@ const Color kOnPrimaryColor = Color(0xFF2B1A00);
 
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 
+Future<void> loadThemeMode() async {
+  final value = await loadThemePreference();
+  themeNotifier.value = ThemeMode.values.firstWhere(
+    (mode) => mode.name == value,
+  );
+}
+
+Future<void> setThemeMode(ThemeMode mode) async {
+  await saveThemePreference(mode.name);
+  themeNotifier.value = mode;
+}
+
 Future<void> toggleTheme() async {
-  final goingDark = themeNotifier.value != ThemeMode.dark;
-  themeNotifier.value = goingDark ? ThemeMode.dark : ThemeMode.light;
-  await saveIsDark(goingDark);
+  final dark = themeNotifier.value == ThemeMode.system
+      ? WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark
+      : themeNotifier.value == ThemeMode.dark;
+  await setThemeMode(dark ? ThemeMode.light : ThemeMode.dark);
 }
 
 // All the colors made from the main color
@@ -248,6 +262,7 @@ ThemeData buildTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       elevation: 2,
       backgroundColor: dark ? kPrimaryColor : c.text,
+      actionTextColor: dark ? kOnPrimaryColor : kPrimaryColor,
       contentTextStyle: TextStyle(
         color: dark ? kOnPrimaryColor : c.background,
         fontSize: 14,
@@ -265,7 +280,7 @@ class ThemeToggleButton extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeNotifier,
       builder: (context, mode, child) {
-        final isDark = mode == ThemeMode.dark;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         return IconButton(
           tooltip: isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme',
           icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),

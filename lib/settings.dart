@@ -10,6 +10,8 @@ class SettingsPage extends StatefulWidget {
   final ValueChanged<bool> onBusyChanged;
   final Future<void> Function() onRestored;
   final Future<void> Function() onOpenTrash;
+  final Future<void> Function() onImport;
+  final Future<void> Function() onOpenArchive;
 
   const SettingsPage({
     super.key,
@@ -17,6 +19,8 @@ class SettingsPage extends StatefulWidget {
     required this.onBusyChanged,
     required this.onRestored,
     required this.onOpenTrash,
+    required this.onImport,
+    required this.onOpenArchive,
   });
 
   @override
@@ -111,13 +115,35 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  mode == ThemeMode.dark ? 'On' : 'Off',
+                  mode == ThemeMode.system
+                      ? 'Following device'
+                      : mode == ThemeMode.dark
+                      ? 'On'
+                      : 'Off',
                   style: TextStyle(color: muted),
                 ),
-                value: mode == ThemeMode.dark,
+                value: Theme.of(context).brightness == Brightness.dark,
                 onChanged: _busy ? null : (_) => toggleTheme(),
               );
             },
+          ),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: themeNotifier,
+            builder: (context, mode, _) => SwitchListTile(
+              secondary: const Icon(Icons.phone_android),
+              title: const Text('System Theme'),
+              subtitle: const Text('Follow device appearance'),
+              value: mode == ThemeMode.system,
+              onChanged: _busy
+                  ? null
+                  : (value) => setThemeMode(
+                      value
+                          ? ThemeMode.system
+                          : (Theme.of(context).brightness == Brightness.dark
+                                ? ThemeMode.dark
+                                : ThemeMode.light),
+                    ),
+            ),
           ),
         ]),
         _label(context, 'Storage'),
@@ -136,6 +162,16 @@ class _SettingsPageState extends State<SettingsPage> {
         ]),
         _label(context, 'Data Management'),
         _card(context, [
+          ListTile(
+            leading: const Icon(Icons.archive_outlined),
+            title: const Text('Archived Notes'),
+            onTap: _busy ? null : widget.onOpenArchive,
+          ),
+          ListTile(
+            leading: const Icon(Icons.file_open_outlined),
+            title: const Text('Import TXT'),
+            onTap: _busy ? null : widget.onImport,
+          ),
           ListTile(
             leading: const Icon(Icons.delete_outline),
             title: const Text('Recently Deleted'),

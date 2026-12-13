@@ -1,3 +1,6 @@
+import 'package:notefy/archived.dart';
+import 'package:notefy/note_lock.dart';
+import 'package:notefy/note_format.dart';
 import 'package:flutter/material.dart';
 import 'package:notefy/detail.dart';
 import 'package:notefy/recently_deleted.dart';
@@ -12,8 +15,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // load the saved light/dark mode
-  final isDark = await loadIsDark();
-  themeNotifier.value = isDark ? ThemeMode.dark : ThemeMode.light;
+  await loadThemeMode();
 
   runApp(const MainApp());
 }
@@ -143,6 +145,74 @@ class _MainState extends State<myHomePage> {
     await _refresh();
   }
 
+  Future<void> _openArchive() async {
+    if (_busy) return;
+    setState(() => _selected.clear());
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const ArchivedPage()),
+    );
+    await _refresh();
+  }
+
+  Future<void> _importText() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final note = await importTextNote();
+      if (note == null || !mounted) return;
+      final ok = await showConfirmDialog(
+        context,
+        title: 'Import TXT?',
+        message: 'Create a new note from "${note['title']}"?',
+        confirmText: 'Import',
+      );
+      if (!ok || !mounted) return;
+      await saveButton(note['title']!, note['description']!);
+      await _refresh();
+      _message('Note Imported');
+    } catch (_) {
+      _message('Could not import text file');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _undoMessage(List<String> paths) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final sourceTab = _tab;
+    clearPageSnackBars(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          paths.length == 1
+              ? 'Note Moved to Recently Deleted'
+              : 'Notes Moved to Recently Deleted',
+        ),
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            if (!mounted ||
+                _tab != sourceTab ||
+                ModalRoute.of(context)?.isCurrent != true)
+              return;
+            try {
+              for (final path in paths) {
+                await undoDeletedNote(path);
+              }
+              await _refresh();
+              _message(paths.length == 1 ? 'Note Restored' : 'Notes Restored');
+            } catch (_) {
+              await _refresh();
+              _message('Could not restore all notes');
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _bulkAction(String action) async {
     if (_busy || _selected.isEmpty) return;
     final notes = _notes.where((n) => _selected.contains(n['path'])).toList();
@@ -170,11 +240,11 @@ class _MainState extends State<myHomePage> {
       }
       if (mounted) setState(() => _selected.clear());
       await _refresh();
-      _message(
-        action == 'delete'
-            ? 'Notes Moved to Recently Deleted'
-            : 'Notes Updated',
-      );
+      if (action == 'delete') {
+        _undoMessage(notes.map((n) => n['path']!).toList());
+      } else {
+        _message('Notes Updated');
+      }
     } catch (_) {
       await _refresh();
       _message('Could not complete the action');
@@ -190,9 +260,25 @@ class _MainState extends State<myHomePage> {
       if (action == 'pin') {
         await togglePin(note['path']!);
         await _refresh();
-      } else if (action == 'share') {
+      } else if (action == 'archive') {
+        await setArchived(note['path']!, true);
+        await _refresh();
+        _message('Note Archived');
+      } else if (action == 'duplicate' && !isLocked(note)) {
+        await saveButton('${note['title']} (Copy)', note['description'] ?? '');
+        await _refresh();
+        _message('Note Duplicated');
+      } else if (action == 'lock' && !isLocked(note)) {
+        final password = await requestPassword(context, creating: true);
+        if (password == null || !mounted) return;
+        await lockNote(note, password);
+        await _refresh();
+        _message('Note Locked');
+      } else if (action == 'pdf' && !isLocked(note)) {
+        if (await exportPdf(note)) _message('Note Exported');
+      } else if (action == 'share' && !isLocked(note)) {
         await shareNote(note);
-      } else if (action == 'export') {
+      } else if (action == 'export' && !isLocked(note)) {
         if (await exportNote(note)) _message('Note Exported');
       }
     } catch (_) {
@@ -216,7 +302,8 @@ class _MainState extends State<myHomePage> {
       final q = _query.toLowerCase();
       list = list.where((n) {
         return (n['title'] ?? '').toLowerCase().contains(q) ||
-            (n['description'] ?? '').toLowerCase().contains(q);
+            (!isLocked(n) &&
+                (n['description'] ?? '').toLowerCase().contains(q));
       });
     }
     final sorted = list.toList();
@@ -293,9 +380,7 @@ class _MainState extends State<myHomePage> {
         mounted &&
         _tab == sourceTab &&
         ModalRoute.of(context)?.isCurrent == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Note Moved to Recently Deleted')),
-      );
+      _undoMessage([note['path']!]);
     }
   }
 
@@ -408,12 +493,11 @@ class _MainState extends State<myHomePage> {
                       onRestored: () async {
                         await _loadPreferences();
                         await _refresh();
-                        final dark = await loadIsDark();
-                        themeNotifier.value = dark
-                            ? ThemeMode.dark
-                            : ThemeMode.light;
+                        await loadThemeMode();
                       },
                       onOpenTrash: _openTrash,
+                      onOpenArchive: _openArchive,
+                      onImport: _importText,
                     )
                   : _buildNotesTab(context),
             ),
@@ -503,6 +587,7 @@ class _MainState extends State<myHomePage> {
         final note = visible[index];
         return _NoteCard(
           note: note,
+          query: _query,
           grid: _grid,
           selected: _selected.contains(note['path']),
           selecting: _selected.isNotEmpty,
@@ -748,6 +833,22 @@ class _MainState extends State<myHomePage> {
                   2,
                 ),
                 ListTile(
+                  leading: const Icon(Icons.archive_outlined),
+                  title: const Text('Archived Notes'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _openArchive();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.file_open_outlined),
+                  title: const Text('Import TXT'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _importText();
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.delete_outline),
                   title: const Text('Recently Deleted'),
                   onTap: () {
@@ -768,7 +869,7 @@ class _MainState extends State<myHomePage> {
                         'Dark Mode',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      value: mode == ThemeMode.dark,
+                      value: Theme.of(context).brightness == Brightness.dark,
                       onChanged: (_) => toggleTheme(),
                     );
                   },
@@ -815,6 +916,7 @@ class _MainState extends State<myHomePage> {
 // One note in the list: note icon + title + date + star
 class _NoteCard extends StatelessWidget {
   final Map<String, String> note;
+  final String query;
   final bool grid;
   final bool selected;
   final bool selecting;
@@ -825,6 +927,7 @@ class _NoteCard extends StatelessWidget {
 
   const _NoteCard({
     required this.note,
+    required this.query,
     required this.grid,
     required this.selected,
     required this.selecting,
@@ -840,12 +943,16 @@ class _NoteCard extends StatelessWidget {
     final muted = mutedColorOf(context);
     final pinned = note['pinned'] == '1';
     final favorite = note['favorite'] == '1';
-    final preview = (note['description'] ?? '').trim();
-    final title = Text(
+    final locked = isLocked(note);
+    final preview = locked
+        ? 'Password protected'
+        : (note['description'] ?? '').trim();
+    final title = highlightedText(
+      context,
       note['title'] ?? '',
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      query,
+      const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      2,
     );
     final date = Text(
       formatDate(note['modified'] ?? ''),
@@ -853,11 +960,12 @@ class _NoteCard extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 12, color: muted),
     );
-    final description = Text(
+    final description = highlightedText(
+      context,
       preview.isEmpty ? 'No description' : preview,
-      maxLines: grid ? 3 : 2,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 13, color: muted),
+      locked ? '' : query,
+      TextStyle(fontSize: 13, color: muted),
+      3,
     );
     final double leadingSize = grid ? 34 : 48;
     final double leadingIconSize = grid ? 21 : 28;
@@ -877,6 +985,7 @@ class _NoteCard extends StatelessWidget {
             height: leadingSize,
             radius: 12,
             iconSize: leadingIconSize,
+            icon: locked ? Icons.lock_outline : null,
             background: scheme.primary,
             iconColor: scheme.onPrimary,
           );
@@ -919,8 +1028,20 @@ class _NoteCard extends StatelessWidget {
                   value: 'favorite',
                   child: Text(favorite ? 'Remove from Favorites' : 'Favorite'),
                 ),
-              const PopupMenuItem(value: 'share', child: Text('Share Note')),
-              const PopupMenuItem(value: 'export', child: Text('Export TXT')),
+              const PopupMenuItem(
+                value: 'archive',
+                child: Text('Archive Note'),
+              ),
+              if (!locked) ...[
+                const PopupMenuItem(
+                  value: 'duplicate',
+                  child: Text('Duplicate Note'),
+                ),
+                const PopupMenuItem(value: 'lock', child: Text('Lock Note')),
+                const PopupMenuItem(value: 'share', child: Text('Share Note')),
+                const PopupMenuItem(value: 'export', child: Text('Export TXT')),
+                const PopupMenuItem(value: 'pdf', child: Text('Export PDF')),
+              ],
             ],
           ),
         ],
