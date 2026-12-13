@@ -1,3 +1,4 @@
+import 'package:notefy/rich_note.dart';
 import 'package:notefy/note_lock.dart';
 import 'package:notefy/note_format.dart';
 import 'package:flutter/material.dart';
@@ -369,7 +370,9 @@ class _MainState extends State<myHomePage> {
       list = list.where((n) {
         return (n['title'] ?? '').toLowerCase().contains(q) ||
             (!isLocked(n) &&
-                (n['description'] ?? '').toLowerCase().contains(q));
+                plainNoteText(
+                  n['description'] ?? '',
+                ).toLowerCase().contains(q));
       });
     }
     final sorted = list.toList();
@@ -1142,7 +1145,7 @@ class _NoteCard extends StatelessWidget {
     final locked = isLocked(note);
     final preview = locked
         ? 'Password protected'
-        : (note['description'] ?? '').trim();
+        : plainNoteText(note['description'] ?? '').trim();
     final title = highlightedText(
       context,
       note['title'] ?? '',

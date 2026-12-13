@@ -1,3 +1,4 @@
+import 'package:notefy/rich_note.dart';
 import 'package:notefy/note_format.dart';
 import 'package:notefy/note_lock.dart';
 import 'package:flutter/material.dart';
@@ -319,7 +320,7 @@ class _NoteDetailState extends State<NoteDetail> {
     final scheme = Theme.of(context).colorScheme;
     final description = _note['description'] ?? '';
     final muted = mutedColorOf(context);
-    final words = _wordCount(description);
+    final words = _wordCount(plainNoteText(description));
 
     return Scaffold(
       appBar: AppBar(
@@ -415,7 +416,7 @@ class _NoteDetailState extends State<NoteDetail> {
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
                 const SizedBox(height: 18),
-                if (description.isEmpty)
+                if (plainNoteText(description).isEmpty)
                   Text('No description', style: TextStyle(color: muted))
                 else
                   FormattedNote(description),

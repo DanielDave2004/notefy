@@ -1,35 +1,6 @@
 import 'package:flutter/material.dart';
 
-// A small, local-only Markdown subset. No remote images or links are loaded.
-List<TextSpan> formattedSpans(String text, TextStyle style) {
-  final spans = <TextSpan>[];
-  final pattern = RegExp(r'\*\*([^*\n]+)\*\*|_([^_\n]+)_|<u>([^\n]+?)</u>');
-  var offset = 0;
-  for (final match in pattern.allMatches(text)) {
-    spans.add(
-      TextSpan(text: text.substring(offset, match.start), style: style),
-    );
-    spans.add(
-      TextSpan(
-        text: match.group(1) ?? match.group(2) ?? match.group(3),
-        style: style.copyWith(
-          fontWeight: match.group(1) != null
-              ? FontWeight.bold
-              : style.fontWeight,
-          fontStyle: match.group(2) != null
-              ? FontStyle.italic
-              : style.fontStyle,
-          decoration: match.group(3) != null
-              ? TextDecoration.underline
-              : style.decoration,
-        ),
-      ),
-    );
-    offset = match.end;
-  }
-  spans.add(TextSpan(text: text.substring(offset), style: style));
-  return spans;
-}
+import 'package:notefy/rich_note.dart';
 
 class FormattedNote extends StatelessWidget {
   final String text;
@@ -43,23 +14,7 @@ class FormattedNote extends StatelessWidget {
       color: Theme.of(context).colorScheme.onSurface,
     );
     return SelectableText.rich(
-      TextSpan(
-        children: [
-          for (final line in text.split('\n')) ...[
-            ...formattedSpans(
-              line.startsWith('# ')
-                  ? line.substring(2)
-                  : line.startsWith('- ')
-                  ? '• ${line.substring(2)}'
-                  : line,
-              line.startsWith('# ')
-                  ? base.copyWith(fontSize: 22, fontWeight: FontWeight.bold)
-                  : base,
-            ),
-            const TextSpan(text: '\n'),
-          ],
-        ],
-      ),
+      TextSpan(style: base, children: RichNoteData.parse(text).spans(base)),
     );
   }
 }

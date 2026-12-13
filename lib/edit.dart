@@ -1,4 +1,4 @@
-import 'package:notefy/note_format.dart';
+import 'package:notefy/rich_note.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:notefy/storage.dart';
@@ -18,7 +18,7 @@ class EditNote extends StatefulWidget {
 
 class _EditNoteState extends State<EditNote> {
   late final TextEditingController _titleController;
-  late final TextEditingController _descriptionController;
+  late final RichNoteController _descriptionController;
   final FocusNode _descriptionFocus = FocusNode();
 
   late final String _initialTitle;
@@ -26,7 +26,6 @@ class _EditNoteState extends State<EditNote> {
   bool _dirty = false;
   bool _loadingDraft = true;
   bool _busy = false;
-  bool _preview = false;
   bool _draftFailed = false;
   String? _queuedTitle;
   String? _queuedDescription;
@@ -39,10 +38,12 @@ class _EditNoteState extends State<EditNote> {
   void initState() {
     super.initState();
     _initialTitle = widget.note?['title'] ?? '';
-    _initialDescription = widget.note?['description'] ?? '';
+    _initialDescription = RichNoteData.parse(
+      widget.note?['description'] ?? '',
+    ).encode();
 
     _titleController = TextEditingController(text: _initialTitle);
-    _descriptionController = TextEditingController(text: _initialDescription);
+    _descriptionController = RichNoteController(_initialDescription);
 
     _titleController.addListener(_onChanged);
     _descriptionController.addListener(_onChanged);
@@ -63,7 +64,7 @@ class _EditNoteState extends State<EditNote> {
       if (!mounted) return;
       if (draft != null) {
         _titleController.text = draft['title'] as String;
-        _descriptionController.text = draft['description'] as String;
+        _descriptionController.load(draft['description'] as String);
       }
     } catch (_) {
       if (mounted) _draftFailed = true;
@@ -78,8 +79,11 @@ class _EditNoteState extends State<EditNote> {
   void _onChanged() {
     if (_loadingDraft || _busy) return;
     final title = _titleController.text;
-    final description = _descriptionController.text;
-    if (_queuedTitle == title && _queuedDescription == description) return;
+    final description = _descriptionController.encoded;
+    if (_queuedTitle == title && _queuedDescription == description) {
+      setState(() {});
+      return;
+    }
     _queuedTitle = title;
     _queuedDescription = description;
     final changed =
@@ -99,46 +103,34 @@ class _EditNoteState extends State<EditNote> {
     });
   }
 
-  void _format(String before, String after) {
-    final value = _descriptionController.value;
-    final selection = value.selection;
-    final start = selection.isValid ? selection.start : value.text.length;
-    final end = selection.isValid ? selection.end : start;
-    final text = value.text.replaceRange(
-      start,
-      end,
-      '$before${value.text.substring(start, end)}$after',
+  Widget _formatButton(
+    String label,
+    IconData icon,
+    int flag, {
+    bool line = false,
+  }) {
+    return IconButton(
+      tooltip: label,
+      isSelected: _descriptionController.active(flag),
+      selectedIcon: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      icon: Icon(icon),
+      onPressed: _busy
+          ? null
+          : () {
+              _descriptionController.toggle(flag, line: line);
+              _descriptionFocus.requestFocus();
+            },
     );
-    _descriptionController.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: end + before.length),
-    );
-    _descriptionFocus.requestFocus();
-  }
-
-  void _formatLine(String prefix) {
-    final value = _descriptionController.value;
-    final offset = value.selection.isValid
-        ? value.selection.start
-        : value.text.length;
-    final start = offset == 0
-        ? 0
-        : value.text.lastIndexOf('\n', offset - 1) + 1;
-    _descriptionController.value = TextEditingValue(
-      text: value.text.replaceRange(start, start, prefix),
-      selection: TextSelection.collapsed(offset: offset + prefix.length),
-    );
-    _descriptionFocus.requestFocus();
   }
 
   // ===== SAVE / UPDATE =====
   Future<void> _save() async {
     if (_busy || _loadingDraft) return;
     String title = _titleController.text.trim();
-    String description = _descriptionController.text;
+    String description = _descriptionController.encoded;
 
     // completely empty note -> nothing to save
-    if (title.isEmpty && description.trim().isEmpty) {
+    if (title.isEmpty && _descriptionController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
@@ -327,50 +319,78 @@ class _EditNoteState extends State<EditNote> {
                         child: Row(
                           children: [
                             IconButton(
-                              tooltip: 'Bold',
-                              icon: const Icon(Icons.format_bold),
-                              onPressed: _preview || _busy
-                                  ? null
-                                  : () => _format('**', '**'),
+                              tooltip: 'Undo',
+                              icon: const Icon(Icons.undo),
+                              onPressed:
+                                  !_busy && _descriptionController.canUndo
+                                  ? _descriptionController.undo
+                                  : null,
                             ),
                             IconButton(
-                              tooltip: 'Italic',
-                              icon: const Icon(Icons.format_italic),
-                              onPressed: _preview || _busy
-                                  ? null
-                                  : () => _format('_', '_'),
+                              tooltip: 'Redo',
+                              icon: const Icon(Icons.redo),
+                              onPressed:
+                                  !_busy && _descriptionController.canRedo
+                                  ? _descriptionController.redo
+                                  : null,
                             ),
-                            IconButton(
-                              tooltip: 'Underline',
-                              icon: const Icon(Icons.format_underlined),
-                              onPressed: _preview || _busy
-                                  ? null
-                                  : () => _format('<u>', '</u>'),
+                            _formatButton('Bold', Icons.format_bold, boldFlag),
+                            _formatButton(
+                              'Italic',
+                              Icons.format_italic,
+                              italicFlag,
                             ),
-                            IconButton(
-                              tooltip: 'Heading',
-                              icon: const Icon(Icons.title),
-                              onPressed: _preview || _busy
-                                  ? null
-                                  : () => _formatLine('# '),
+                            _formatButton(
+                              'Underline',
+                              Icons.format_underlined,
+                              underlineFlag,
+                            ),
+                            _formatButton(
+                              'Strikethrough',
+                              Icons.format_strikethrough,
+                              strikeFlag,
+                            ),
+                            _formatButton(
+                              'Heading',
+                              Icons.title,
+                              headingFlag,
+                              line: true,
                             ),
                             IconButton(
                               tooltip: 'Bullet List',
                               icon: const Icon(Icons.format_list_bulleted),
-                              onPressed: _preview || _busy
-                                  ? null
-                                  : () => _formatLine('- '),
-                            ),
-                            IconButton(
-                              tooltip: _preview ? 'Edit' : 'Preview',
-                              icon: Icon(
-                                _preview
-                                    ? Icons.edit_outlined
-                                    : Icons.visibility_outlined,
-                              ),
                               onPressed: _busy
                                   ? null
-                                  : () => setState(() => _preview = !_preview),
+                                  : () {
+                                      _descriptionController.insertListPrefix(
+                                        '• ',
+                                      );
+                                      _descriptionFocus.requestFocus();
+                                    },
+                            ),
+                            IconButton(
+                              tooltip: 'Numbered List',
+                              icon: const Icon(Icons.format_list_numbered),
+                              onPressed: _busy
+                                  ? null
+                                  : () {
+                                      _descriptionController.insertListPrefix(
+                                        '1. ',
+                                      );
+                                      _descriptionFocus.requestFocus();
+                                    },
+                            ),
+                            IconButton(
+                              tooltip: 'Checklist',
+                              icon: const Icon(Icons.check_box_outlined),
+                              onPressed: _busy
+                                  ? null
+                                  : () {
+                                      _descriptionController.insertListPrefix(
+                                        '☐ ',
+                                      );
+                                      _descriptionFocus.requestFocus();
+                                    },
                             ),
                           ],
                         ),
@@ -389,31 +409,28 @@ class _EditNoteState extends State<EditNote> {
                           ),
                         ),
                       Expanded(
-                        child: _preview
-                            ? SingleChildScrollView(
-                                child: FormattedNote(
-                                  _descriptionController.text,
-                                ),
-                              )
-                            : TextField(
-                                controller: _descriptionController,
-                                readOnly: _busy,
-                                focusNode: _descriptionFocus,
-                                expands: true,
-                                minLines: null,
-                                maxLines: null,
-                                textAlignVertical: TextAlignVertical.top,
-                                textCapitalization:
-                                    TextCapitalization.sentences,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  height: 1.6,
-                                ),
-                                decoration: _bare(
-                                  'Start writing...',
-                                  bottom: 16,
-                                ),
-                              ),
+                        child: TextField(
+                          controller: _descriptionController,
+                          readOnly: _busy,
+                          focusNode: _descriptionFocus,
+                          expands: true,
+                          minLines: null,
+                          maxLines: null,
+                          textAlignVertical: TextAlignVertical.top,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: const TextStyle(fontSize: 17, height: 1.6),
+                          decoration: _bare('Start writing...', bottom: 16),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          "${_descriptionController.text.trim().isEmpty ? 0 : _descriptionController.text.trim().split(RegExp(r'\s+')).length} Words · ${_descriptionController.text.runes.length} Characters",
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: mutedColorOf(context),
+                          ),
+                        ),
                       ),
                     ],
                   ),

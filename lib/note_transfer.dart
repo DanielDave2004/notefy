@@ -1,3 +1,4 @@
+import 'package:notefy/rich_note.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -33,7 +34,7 @@ Future<String?> pickBackup() async {
 }
 
 String noteText(Map<String, String> note) =>
-    '${note['title']}\n${note['description'] ?? ''}';
+    '${note['title']}\n${plainNoteText(note['description'] ?? '')}';
 
 Future<void> shareNote(Map<String, String> note) async {
   await SharePlus.instance.share(
@@ -51,7 +52,9 @@ Future<bool> exportNote(Map<String, String> note) async {
   return await FilePicker.saveFile(
         dialogTitle: 'Export Note',
         fileName: '$name.txt',
-        bytes: Uint8List.fromList(utf8.encode(note['description'] ?? '')),
+        bytes: Uint8List.fromList(
+          utf8.encode(plainNoteText(note['description'] ?? '')),
+        ),
       ) !=
       null;
 }
@@ -75,7 +78,10 @@ Future<Map<String, String>?> importTextNote() async {
       .replaceAll(RegExp(r'[\r\n]+'), ' ')
       .trim();
 
-  return {'title': title.isEmpty ? 'No Title' : title, 'description': text};
+  return {
+    'title': title.isEmpty ? 'No Title' : title,
+    'description': RichNoteData(text, List.filled(text.length, 0)).encode(),
+  };
 }
 
 Future<bool> exportPdf(Map<String, String> note) async {
@@ -93,8 +99,7 @@ Future<bool> exportPdf(Map<String, String> note) async {
           style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 12),
-        for (final line in (note['description'] ?? '').split('\n'))
-          _pdfLine(line),
+        ..._pdfBody(RichNoteData.parse(note['description'] ?? '')),
       ],
     ),
   );
@@ -106,42 +111,45 @@ Future<bool> exportPdf(Map<String, String> note) async {
       null;
 }
 
-pw.Widget _pdfLine(String line) {
-  final heading = line.startsWith('# ');
-  final text = heading
-      ? line.substring(2)
-      : line.startsWith('- ')
-      ? '• ${line.substring(2)}'
-      : line;
-  final base = pw.TextStyle(
-    fontSize: heading ? 16 : 12,
-    fontWeight: heading ? pw.FontWeight.bold : pw.FontWeight.normal,
-  );
-  final spans = <pw.TextSpan>[];
-  final pattern = RegExp(r'\*\*([^*\n]+)\*\*|_([^_\n]+)_|<u>([^\n]+?)</u>');
+List<pw.Widget> _pdfBody(RichNoteData data) {
+  final widgets = <pw.Widget>[];
   var offset = 0;
-  for (final match in pattern.allMatches(text)) {
-    spans.add(
-      pw.TextSpan(text: text.substring(offset, match.start), style: base),
-    );
-    spans.add(
-      pw.TextSpan(
-        text: match.group(1) ?? match.group(2) ?? match.group(3),
-        style: base.copyWith(
-          fontWeight: match.group(1) != null
-              ? pw.FontWeight.bold
-              : base.fontWeight,
-          fontStyle: match.group(2) != null
-              ? pw.FontStyle.italic
-              : pw.FontStyle.normal,
-          decoration: match.group(3) != null
-              ? pw.TextDecoration.underline
-              : pw.TextDecoration.none,
+  for (final line in data.text.split('\n')) {
+    final spans = <pw.TextSpan>[];
+    var start = 0;
+    while (start < line.length) {
+      final flags = data.styles[offset + start];
+      var end = start + 1;
+      while (end < line.length && data.styles[offset + end] == flags) {
+        end++;
+      }
+      spans.add(
+        pw.TextSpan(
+          text: line.substring(start, end).replaceAll('☐', '[ ]'),
+          style: pw.TextStyle(
+            fontSize: flags & headingFlag != 0 ? 16 : 12,
+            fontWeight: flags & (boldFlag | headingFlag) != 0
+                ? pw.FontWeight.bold
+                : pw.FontWeight.normal,
+            fontStyle: flags & italicFlag != 0
+                ? pw.FontStyle.italic
+                : pw.FontStyle.normal,
+            decoration: flags & underlineFlag != 0
+                ? pw.TextDecoration.underline
+                : flags & strikeFlag != 0
+                ? pw.TextDecoration.lineThrough
+                : pw.TextDecoration.none,
+          ),
         ),
-      ),
+      );
+      start = end;
+    }
+    widgets.add(
+      line.isEmpty
+          ? pw.SizedBox(height: 12)
+          : pw.RichText(text: pw.TextSpan(children: spans)),
     );
-    offset = match.end;
+    offset += line.length + 1;
   }
-  spans.add(pw.TextSpan(text: text.substring(offset), style: base));
-  return pw.RichText(text: pw.TextSpan(children: spans));
+  return widgets;
 }
