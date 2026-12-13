@@ -336,6 +336,7 @@ class _NoteDetailState extends State<NoteDetail> {
             enabled: !_busy,
             onSelected: _action,
             itemBuilder: (_) => [
+              const PopupMenuItem(value: 'delete', child: Text('Delete Note')),
               PopupMenuItem(
                 value: 'pin',
                 child: Text(_note['pinned'] == '1' ? 'Unpin Note' : 'Pin Note'),
@@ -358,7 +359,6 @@ class _NoteDetailState extends State<NoteDetail> {
                 value: 'theme',
                 child: Text('Toggle Dark Mode'),
               ),
-              const PopupMenuItem(value: 'delete', child: Text('Delete Note')),
             ],
           ),
           const SizedBox(width: 4),

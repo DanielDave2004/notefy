@@ -51,7 +51,7 @@ Future<bool> exportNote(Map<String, String> note) async {
   return await FilePicker.saveFile(
         dialogTitle: 'Export Note',
         fileName: '$name.txt',
-        bytes: Uint8List.fromList(utf8.encode(noteText(note))),
+        bytes: Uint8List.fromList(utf8.encode(note['description'] ?? '')),
       ) !=
       null;
 }
@@ -69,12 +69,13 @@ Future<Map<String, String>?> importTextNote() async {
       .decode(bytes)
       .replaceAll('\r\n', '\n')
       .replaceAll('\r', '\n');
-  final split = text.indexOf('\n');
-  final title = (split < 0 ? text : text.substring(0, split)).trim();
-  return {
-    'title': title.isEmpty ? 'No Title' : title,
-    'description': split < 0 ? '' : text.substring(split + 1),
-  };
+  // Use the file name, without its extension, as the note title.
+  final title = file.name
+      .replaceFirst(RegExp(r'\.txt$', caseSensitive: false), '')
+      .replaceAll(RegExp(r'[\r\n]+'), ' ')
+      .trim();
+
+  return {'title': title.isEmpty ? 'No Title' : title, 'description': text};
 }
 
 Future<bool> exportPdf(Map<String, String> note) async {

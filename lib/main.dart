@@ -257,7 +257,25 @@ class _MainState extends State<myHomePage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      if (action == 'pin') {
+      if (action == 'delete') {
+        final sourceTab = _tab;
+        final confirmed = await showConfirmDialog(
+          context,
+          title: 'Delete Note?',
+          message: 'Move this note to Recently Deleted for 30 days?',
+          confirmText: 'Delete',
+          icon: Icons.delete_outline,
+        );
+        if (!confirmed || !mounted) return;
+        final path = note['path']!;
+        await deleteNote(path);
+        await _refresh();
+        if (mounted &&
+            _tab == sourceTab &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          _undoMessage([path]);
+        }
+      } else if (action == 'pin') {
         await togglePin(note['path']!);
         await _refresh();
       } else if (action == 'archive') {
@@ -1097,6 +1115,7 @@ class _NoteCard extends StatelessWidget {
               }
             },
             itemBuilder: (_) => [
+              const PopupMenuItem(value: 'delete', child: Text('Delete Note')),
               PopupMenuItem(
                 value: 'pin',
                 child: Text(pinned ? 'Unpin Note' : 'Pin Note'),
