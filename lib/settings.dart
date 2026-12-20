@@ -13,7 +13,15 @@ class SettingsPage extends StatefulWidget {
   final Future<void> Function() onImport;
   final Future<void> Function() onOpenArchive;
 
-  const SettingsPage({super.key, required this.noteCount, required this.onBusyChanged, required this.onRestored, required this.onOpenTrash, required this.onImport, required this.onOpenArchive});
+  const SettingsPage({
+    super.key,
+    required this.noteCount,
+    required this.onBusyChanged,
+    required this.onRestored,
+    required this.onOpenTrash,
+    required this.onImport,
+    required this.onOpenArchive,
+  });
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -26,10 +34,12 @@ class _SettingsPageState extends State<SettingsPage> {
   void _message(String text) {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
         content: Text(text),
-      ));
+      ),
+    );
   }
 
   Future<void> _backup(bool restore) async {
@@ -43,10 +53,14 @@ class _SettingsPageState extends State<SettingsPage> {
       if (restore) {
         final content = await pickBackup();
         if (content == null || !mounted) return;
-        final ok = await showConfirmDialog(context,
+        final ok = await showConfirmDialog(
+          context,
           title: 'Restore Backup?',
-          message: 'Import notes without replacing existing notes. Theme and view preferences will be restored.',
-          confirmText: 'Restore', icon: Icons.restore);
+          message:
+              'Import notes without replacing existing notes. Theme and view preferences will be restored.',
+          confirmText: 'Restore',
+          icon: Icons.restore,
+        );
         if (!ok || !mounted) return;
         final count = await restoreBackup(content);
         await widget.onRestored();
@@ -151,21 +165,41 @@ class _SettingsPageState extends State<SettingsPage> {
         ]),
         _label(context, 'Data Management'),
         _card(context, [
-          ListTile(leading: const Icon(Icons.archive_outlined), title: const Text('Archived Notes'), onTap: _busy ? null : widget.onOpenArchive),
+          ListTile(
+            leading: const Icon(Icons.archive_outlined),
+            title: const Text('Archived Notes'),
+            onTap: _busy ? null : widget.onOpenArchive,
+          ),
           Divider(height: 1, color: borderColorOf(context)),
-          ListTile(leading: const Icon(Icons.file_open_outlined), title: const Text('Import TXT'), onTap: _busy ? null : widget.onImport),
+          ListTile(
+            leading: const Icon(Icons.file_open_outlined),
+            title: const Text('Import TXT'),
+            onTap: _busy ? null : widget.onImport,
+          ),
           Divider(height: 1, color: borderColorOf(context)),
-          ListTile(leading: const Icon(Icons.delete_outline), title: const Text('Recently Deleted'),
-            subtitle: const Text('Recover notes within 30 days'), trailing: const Icon(Icons.chevron_right),
-            onTap: _busy ? null : widget.onOpenTrash),
+          ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: const Text('Recently Deleted'),
+            subtitle: const Text('Recover notes within 30 days'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _busy ? null : widget.onOpenTrash,
+          ),
           Divider(height: 1, color: borderColorOf(context)),
-          ListTile(leading: const Icon(Icons.download_outlined), title: const Text('Backup Notes'),
+          ListTile(
+            leading: const Icon(Icons.download_outlined),
+            title: const Text('Backup Notes'),
             subtitle: const Text('Save notes and preferences as JSON'),
-            trailing: _transferIndicator(false), onTap: _busy ? null : () => _backup(false)),
+            trailing: _transferIndicator(false),
+            onTap: _busy ? null : () => _backup(false),
+          ),
           Divider(height: 1, color: borderColorOf(context)),
-          ListTile(leading: const Icon(Icons.upload_file), title: const Text('Restore Backup'),
+          ListTile(
+            leading: const Icon(Icons.upload_file),
+            title: const Text('Restore Backup'),
             subtitle: const Text('Import notes from a backup file'),
-            trailing: _transferIndicator(true), onTap: _busy ? null : () => _backup(true)),
+            trailing: _transferIndicator(true),
+            onTap: _busy ? null : () => _backup(true),
+          ),
         ]),
         _label(context, 'About'),
         _card(context, [

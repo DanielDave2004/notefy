@@ -988,14 +988,6 @@ class _MainState extends State<myHomePage> {
                           _openTrash();
                         },
                       ),
-                      ListTile(
-                        leading: const Icon(Icons.file_open_outlined),
-                        title: const Text('Import TXT'),
-                        onTap: () {
-                          Navigator.pop(context);
-                          _importText();
-                        },
-                      ),
                       _drawerItem(
                         context,
                         const Icon(Icons.settings_outlined),
