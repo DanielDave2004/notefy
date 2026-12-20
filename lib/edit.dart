@@ -23,6 +23,7 @@ class _EditNoteState extends State<EditNote> {
 
   late final String _initialTitle;
   late final String _initialDescription;
+  bool _toolbarExpanded = false;
   bool _dirty = false;
   bool _loadingDraft = true;
   bool _busy = false;
@@ -103,23 +104,166 @@ class _EditNoteState extends State<EditNote> {
     });
   }
 
+  Widget _toolButton(
+    String label,
+    IconData icon,
+    VoidCallback? action, {
+    bool selected = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: label,
+      icon: Icon(icon, size: 21),
+      onPressed: _busy ? null : action,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(40, 44),
+        padding: const EdgeInsets.all(8),
+        backgroundColor: selected
+            ? scheme.primaryContainer
+            : Colors.transparent,
+        foregroundColor: selected
+            ? scheme.onPrimaryContainer
+            : scheme.onSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      ),
+    );
+  }
+
   Widget _formatButton(
     String label,
     IconData icon,
     int flag, {
     bool line = false,
   }) {
-    return IconButton(
-      tooltip: label,
-      isSelected: _descriptionController.active(flag),
-      selectedIcon: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      icon: Icon(icon),
-      onPressed: _busy
-          ? null
-          : () {
-              _descriptionController.toggle(flag, line: line);
-              _descriptionFocus.requestFocus();
-            },
+    return _toolButton(label, icon, () {
+      _descriptionController.toggle(flag, line: line);
+      _descriptionFocus.requestFocus();
+    }, selected: _descriptionController.active(flag));
+  }
+
+  Widget _listButton(String label, IconData icon, String prefix) {
+    return _toolButton(label, icon, () {
+      _descriptionController.insertListPrefix(prefix);
+      _descriptionFocus.requestFocus();
+    });
+  }
+
+  Widget _formatToolbar() {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_toolbarExpanded) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: _formatButton(
+                    'Strikethrough',
+                    Icons.format_strikethrough,
+                    strikeFlag,
+                  ),
+                ),
+                Expanded(
+                  child: _formatButton(
+                    'Heading',
+                    Icons.title,
+                    headingFlag,
+                    line: true,
+                  ),
+                ),
+                Expanded(
+                  child: _listButton(
+                    'Numbered List',
+                    Icons.format_list_numbered,
+                    '1. ',
+                  ),
+                ),
+                Expanded(
+                  child: _listButton(
+                    'Checklist',
+                    Icons.check_box_outlined,
+                    '☐ ',
+                  ),
+                ),
+                Expanded(
+                  child: _toolButton(
+                    'Undo',
+                    Icons.undo,
+                    _descriptionController.canUndo
+                        ? _descriptionController.undo
+                        : null,
+                  ),
+                ),
+                Expanded(
+                  child: _toolButton(
+                    'Redo',
+                    Icons.redo,
+                    _descriptionController.canRedo
+                        ? _descriptionController.redo
+                        : null,
+                  ),
+                ),
+              ],
+            ),
+            Divider(height: 1, color: scheme.outlineVariant),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: IconButton(
+                  tooltip: _toolbarExpanded
+                      ? 'Collapse Formatting'
+                      : 'Expand Formatting',
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          setState(() => _toolbarExpanded = !_toolbarExpanded);
+                        },
+                  icon: Icon(
+                    _toolbarExpanded
+                        ? Icons.keyboard_arrow_down
+                        : Icons.keyboard_arrow_up,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: _formatButton('Bold', Icons.format_bold, boldFlag),
+              ),
+              Expanded(
+                child: _formatButton('Italic', Icons.format_italic, italicFlag),
+              ),
+              Expanded(
+                child: _formatButton(
+                  'Underline',
+                  Icons.format_underlined,
+                  underlineFlag,
+                ),
+              ),
+              Expanded(
+                child: _listButton(
+                  'Bullet List',
+                  Icons.format_list_bulleted,
+                  '• ',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -274,166 +418,129 @@ class _EditNoteState extends State<EditNote> {
             ),
           ],
         ),
+        resizeToAvoidBottomInset: true,
         body: _loadingDraft
             ? const Center(child: CircularProgressIndicator())
             : SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 4, 22, 0),
-                  child: Column(
-                    children: [
-                      // TITLE (always one line of text, it only wraps visually)
-                      TextField(
-                        controller: _titleController,
-                        readOnly: _busy,
-                        autofocus: !_isEditing,
-                        minLines: 1,
-                        maxLines: 3,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.singleLineFormatter,
-                        ],
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.sentences,
-                        onSubmitted: (_) => _descriptionFocus.requestFocus(),
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          height: 1.2,
-                        ),
-                        decoration: _bare('Title'),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 10),
-                          width: 48,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.secondary,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                        child: Column(
                           children: [
-                            IconButton(
-                              tooltip: 'Undo',
-                              icon: const Icon(Icons.undo),
-                              onPressed:
-                                  !_busy && _descriptionController.canUndo
-                                  ? _descriptionController.undo
-                                  : null,
+                            // TITLE (always one line of text, it only wraps visually)
+                            TextField(
+                              controller: _titleController,
+                              readOnly: _busy,
+                              autofocus: !_isEditing,
+                              minLines: 1,
+                              maxLines: 3,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.singleLineFormatter,
+                              ],
+                              textInputAction: TextInputAction.next,
+                              textCapitalization: TextCapitalization.sentences,
+                              onSubmitted: (_) =>
+                                  _descriptionFocus.requestFocus(),
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                              ),
+                              decoration: _bare('Title'),
                             ),
-                            IconButton(
-                              tooltip: 'Redo',
-                              icon: const Icon(Icons.redo),
-                              onPressed:
-                                  !_busy && _descriptionController.canRedo
-                                  ? _descriptionController.redo
-                                  : null,
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                width: 48,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.secondary,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
                             ),
-                            _formatButton('Bold', Icons.format_bold, boldFlag),
-                            _formatButton(
-                              'Italic',
-                              Icons.format_italic,
-                              italicFlag,
+
+                            Expanded(
+                              child: TextField(
+                                controller: _descriptionController,
+                                readOnly: _busy,
+                                focusNode: _descriptionFocus,
+                                expands: true,
+                                minLines: null,
+                                maxLines: null,
+                                textAlignVertical: TextAlignVertical.top,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  height: 1.6,
+                                ),
+                                decoration: _bare(
+                                  'Start writing...',
+                                  bottom: 16,
+                                ),
+                              ),
                             ),
-                            _formatButton(
-                              'Underline',
-                              Icons.format_underlined,
-                              underlineFlag,
+                            Divider(
+                              height: 1,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
                             ),
-                            _formatButton(
-                              'Strikethrough',
-                              Icons.format_strikethrough,
-                              strikeFlag,
-                            ),
-                            _formatButton(
-                              'Heading',
-                              Icons.title,
-                              headingFlag,
-                              line: true,
-                            ),
-                            IconButton(
-                              tooltip: 'Bullet List',
-                              icon: const Icon(Icons.format_list_bulleted),
-                              onPressed: _busy
-                                  ? null
-                                  : () {
-                                      _descriptionController.insertListPrefix(
-                                        '• ',
-                                      );
-                                      _descriptionFocus.requestFocus();
-                                    },
-                            ),
-                            IconButton(
-                              tooltip: 'Numbered List',
-                              icon: const Icon(Icons.format_list_numbered),
-                              onPressed: _busy
-                                  ? null
-                                  : () {
-                                      _descriptionController.insertListPrefix(
-                                        '1. ',
-                                      );
-                                      _descriptionFocus.requestFocus();
-                                    },
-                            ),
-                            IconButton(
-                              tooltip: 'Checklist',
-                              icon: const Icon(Icons.check_box_outlined),
-                              onPressed: _busy
-                                  ? null
-                                  : () {
-                                      _descriptionController.insertListPrefix(
-                                        '☐ ',
-                                      );
-                                      _descriptionFocus.requestFocus();
-                                    },
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 12,
+                                runSpacing: 4,
+                                children: [
+                                  Text(
+                                    "${_descriptionController.text.trim().isEmpty ? 0 : _descriptionController.text.trim().split(RegExp(r'\s+')).length} Words · ${_descriptionController.text.runes.length} Characters",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: mutedColorOf(context),
+                                    ),
+                                  ),
+                                  if (_dirty || _draftFailed)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          _draftFailed
+                                              ? Icons.error_outline
+                                              : Icons.save_outlined,
+                                          size: 14,
+                                          color: mutedColorOf(context),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          _draftFailed
+                                              ? 'Draft save failed'
+                                              : 'Autosave enabled',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: mutedColorOf(context),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      if (_dirty || _draftFailed)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            _draftFailed
-                                ? 'Draft could not be saved'
-                                : 'Draft autosave enabled',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: mutedColorOf(context),
-                            ),
-                          ),
-                        ),
-                      Expanded(
-                        child: TextField(
-                          controller: _descriptionController,
-                          readOnly: _busy,
-                          focusNode: _descriptionFocus,
-                          expands: true,
-                          minLines: null,
-                          maxLines: null,
-                          textAlignVertical: TextAlignVertical.top,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: const TextStyle(fontSize: 17, height: 1.6),
-                          decoration: _bare('Start writing...', bottom: 16),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          "${_descriptionController.text.trim().isEmpty ? 0 : _descriptionController.text.trim().split(RegExp(r'\s+')).length} Words · ${_descriptionController.text.runes.length} Characters",
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: mutedColorOf(context),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    _formatToolbar(),
+                  ],
                 ),
               ),
       ),
