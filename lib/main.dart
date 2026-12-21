@@ -1143,7 +1143,7 @@ class _NoteCard extends StatelessWidget {
       note['title'] ?? '',
       query,
       const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-      2,
+      grid ? 2 : 1,
     );
     final date = Text(
       formatDate(note['modified'] ?? ''),
@@ -1151,13 +1151,7 @@ class _NoteCard extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 12, color: muted),
     );
-    final description = highlightedText(
-      context,
-      preview.isEmpty ? 'No description' : preview,
-      locked ? '' : query,
-      TextStyle(fontSize: 13, color: muted),
-      3,
-    );
+    final previewStyle = TextStyle(fontSize: 13, height: 1.3, color: muted);
     final double leadingSize = grid ? 34 : 48;
     final double leadingIconSize = grid ? 21 : 28;
     final leading = selecting
@@ -1287,7 +1281,38 @@ class _NoteCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Expanded(child: description),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final style = DefaultTextStyle.of(
+                            context,
+                          ).style.merge(previewStyle);
+                          final painter = TextPainter(
+                            text: TextSpan(text: 'Ag', style: style),
+                            textDirection: Directionality.of(context),
+                            textScaler: MediaQuery.textScalerOf(context),
+                          )..layout();
+                          final lineHeight = painter.preferredLineHeight;
+                          painter.dispose();
+                          final maxLines = (constraints.maxHeight / lineHeight)
+                              .floor()
+                              .clamp(0, 3)
+                              .toInt();
+                          if (maxLines == 0) return const SizedBox.shrink();
+                          return Align(
+                            alignment: Alignment.topLeft,
+                            child: highlightedText(
+                              context,
+                              preview.isEmpty ? 'No description' : preview,
+                              locked ? '' : query,
+                              previewStyle,
+                              maxLines,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     date,
                   ],
                 )
