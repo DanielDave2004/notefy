@@ -353,7 +353,7 @@ class _EditNoteState extends State<EditNote> {
     // DIALOG: ask before throwing away what was typed
     final discard = await showConfirmDialog(
       context,
-      title: 'Discard changes?',
+      title: 'Discard Changes?',
       message: _isEditing
           ? 'Your edits will not be saved.'
           : 'This note has not been saved yet and will be lost.',
