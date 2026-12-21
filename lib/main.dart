@@ -1259,14 +1259,17 @@ class _NoteCard extends StatelessWidget {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        leading,
-                        const Spacer(),
-                        if (favorite && !selecting)
-                          Icon(Icons.star, size: 18, color: scheme.secondary),
-                        actions,
-                      ],
+                    SizedBox(
+                      height: 48,
+                      child: Row(
+                        children: [
+                          leading,
+                          const Spacer(),
+                          if (favorite && !selecting)
+                            Icon(Icons.star, size: 18, color: scheme.secondary),
+                          actions,
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Row(

@@ -239,8 +239,8 @@ class _EditNoteState extends State<EditNote> {
                         : Icons.keyboard_arrow_up,
                   ),
                   style: IconButton.styleFrom(
-                    backgroundColor: scheme.primary,
-                    foregroundColor: scheme.onPrimary,
+                    backgroundColor: Colors.transparent,
+                    foregroundColor: scheme.onSurface,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(9),
                     ),
