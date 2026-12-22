@@ -241,11 +241,11 @@ main[id] {
 /* Hero and download */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
   align-items: center;
-  gap: clamp(26px, 5vw, 68px);
-  min-height: 510px;
-  padding-block: 33px 36px;
+  gap: clamp(28px, 4vw, 56px);
+  min-height: 530px;
+  padding-block: 31px 35px;
 }
 
 .hero-content {
@@ -259,11 +259,9 @@ main[id] {
   align-items: center;
   gap: 9px;
   width: fit-content;
-  margin-bottom: 18px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   letter-spacing: 0.015em;
 }
@@ -279,7 +277,7 @@ main[id] {
 
 .hero h1 {
   color: var(--text);
-  font-size: clamp(38px, 4.4vw, 59px);
+  font-size: clamp(38px, 4.3vw, 58px);
   font-weight: 770;
   line-height: 1.12;
   letter-spacing: -0.055em;
@@ -409,26 +407,27 @@ main[id] {
   isolation: isolate;
   min-width: 0;
   width: 100%;
-  max-width: 570px;
+  max-width: 590px;
   margin-inline: auto;
-  padding: 3px 17px 0;
+  padding: 3px 11px;
 }
 
 .showcase::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 13% 0 13%;
+  inset: 11% 0;
+  border: 1px solid var(--preview-border);
   border-radius: 12px;
   background: var(--preview);
 }
 
 .phone-pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 202px));
+  grid-template-columns: repeat(2, minmax(0, 224px));
   align-items: start;
   justify-content: center;
-  gap: clamp(14px, 2.5vw, 29px);
+  gap: clamp(14px, 2.2vw, 26px);
 }
 
 .phone-preview {
@@ -436,7 +435,6 @@ main[id] {
   min-width: 0;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
 }
 
 .phone-frame {
@@ -444,10 +442,10 @@ main[id] {
   display: block;
   width: 100%;
   padding: 5px;
-  border: 1px solid #505050;
-  border-radius: 23px;
-  background: #202020;
-  box-shadow: 0 6px 14px rgb(0 0 0 / 9%);
+  border: 1px solid #55524e;
+  border-radius: 24px;
+  background: #242321;
+  box-shadow: 0 5px 12px rgb(0 0 0 / 10%);
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
@@ -457,7 +455,7 @@ main[id] {
   height: auto;
   aspect-ratio: 922 / 2048;
   object-fit: contain;
-  border-radius: 17px;
+  border-radius: 18px;
 }
 
 /* Slim physical controls on the outside edge, clear of the screenshot. */
@@ -480,14 +478,6 @@ main[id] {
 .phone-frame::after {
   top: 35%;
   height: 5%;
-}
-
-.phone-label {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.4;
-  text-align: center;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -804,7 +794,8 @@ main[id] {
 .footer-brand {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .footer-brand .brand {
@@ -815,6 +806,11 @@ main[id] {
 .footer-nav {
   color: var(--muted);
   font-size: 12px;
+}
+
+.footer-credit {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--border);
 }
 
 .footer-nav {
@@ -871,7 +867,7 @@ main[id] {
   }
 
   .phone-pair {
-    grid-template-columns: repeat(2, minmax(0, 177px));
+    grid-template-columns: repeat(2, minmax(0, 199px));
     gap: 16px;
   }
 
@@ -991,7 +987,7 @@ main[id] {
   }
 
   .phone-pair {
-    grid-template-columns: repeat(2, minmax(0, 190px));
+    grid-template-columns: repeat(2, minmax(0, 218px));
     gap: 22px;
   }
 
@@ -1072,8 +1068,7 @@ main[id] {
 
   .platform {
     font-size: 11px;
-    margin-bottom: 13px;
-    padding-bottom: 7px;
+    margin-bottom: 12px;
   }
 
   .hero h1 {
@@ -1102,12 +1097,12 @@ main[id] {
   }
 
   .showcase {
-    padding: 1px 10px 0;
+    padding: 2px 4px;
   }
 
   .phone-pair {
-    grid-template-columns: repeat(2, minmax(0, 176px));
-    gap: 13px;
+    grid-template-columns: repeat(2, minmax(0, 198px));
+    gap: 12px;
   }
 
   .phone-frame {
@@ -1117,14 +1112,6 @@ main[id] {
 
   .phone-frame img {
     border-radius: 13px;
-  }
-
-  .phone-preview {
-    gap: 7px;
-  }
-
-  .phone-label {
-    font-size: 11px;
   }
 
   .section {
@@ -1223,7 +1210,7 @@ main[id] {
   }
 
   .showcase {
-    padding-inline: 6px;
+    padding-inline: 3px;
   }
 
   .phone-pair {
@@ -1303,7 +1290,7 @@ main[id] {
   }
 
   .phone-pair {
-    grid-template-columns: repeat(2, minmax(0, 183px));
+    grid-template-columns: repeat(2, minmax(0, 197px));
   }
 }
 
@@ -1313,6 +1300,6 @@ main[id] {
   }
 
   .phone-pair {
-    grid-template-columns: repeat(2, minmax(0, 160px));
+    grid-template-columns: repeat(2, minmax(0, 174px));
   }
 }

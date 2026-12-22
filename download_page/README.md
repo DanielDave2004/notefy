@@ -20,6 +20,7 @@ Notefy/
         ├── README.md
         ├── assets/
         │   ├── notefy-icon.png
+        │   ├── notefy-favicon.png
         │   ├── notefy-light.jpg
         │   └── notefy-dark.webp
         └── downloads/
