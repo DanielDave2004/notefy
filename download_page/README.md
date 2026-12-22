@@ -20,16 +20,20 @@ Notefy/
         ├── README.md
         ├── assets/
         │   ├── notefy-icon.png
-        │   └── app-preview.png
+        │   ├── notefy-light.jpg
+        │   └── notefy-dark.webp
         └── downloads/
             └── Notefy.apk
 ```
 
-## Add your app preview
+## App showcase images
 
-Replace `assets/app-preview.png` with your actual PNG screenshot or showcase image, keeping the same filename. The placeholder is a transparent PNG sized 1200 × 900; it is not a mockup of the app. For the best fit, use a 4:3 showcase image. Other aspect ratios, including portrait screenshots, will fit without cropping.
+The landing page displays two authentic Notefy screenshots side by side, using CSS phone frames. Both are included at their supplied 922 × 2048 resolution.
 
-No HTML or CSS changes are necessary if the new screenshot uses the same filename. If you use another image format, update the image source in index.html.
+- `assets/notefy-light.jpg` — light-mode grid view.
+- `assets/notefy-dark.webp` — dark-mode list view.
+
+Click either phone preview to open the original image at full size. To update the screenshots, replace these two image files with your new screenshots in the same formats. Use the same aspect ratio for the best alignment.
 
 ## Add your APK
 
