@@ -1,5 +1,4 @@
 const downloadButton = document.querySelector("#download-button");
-const fileSize = document.querySelector("#file-size");
 const downloadStatus = document.querySelector("#download-status");
 const themeToggle = document.querySelector("#theme-toggle");
 const menuToggle = document.querySelector("#menu-toggle");
@@ -13,12 +12,6 @@ document.documentElement.classList.add("js-ready");
 function setAvailability(isAvailable, message) {
   downloadButton.setAttribute("aria-disabled", String(!isAvailable));
   downloadStatus.textContent = message;
-}
-
-function formatFileSize(bytes) {
-  return bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 downloadButton.addEventListener("click", (event) => {
@@ -48,10 +41,6 @@ async function checkApkAvailability() {
 
     if (!response.ok || contentType.includes("text/html") || isEmptyFile) {
       throw new Error("APK is unavailable");
-    }
-
-    if (contentLength > 0) {
-      fileSize.textContent = formatFileSize(contentLength);
     }
 
     setAvailability(true, "");
@@ -100,8 +89,15 @@ function setMenu(open) {
   menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
 }
 
-menuToggle.addEventListener("click", () => {
-  setMenu(menuToggle.getAttribute("aria-expanded") !== "true");
+menuToggle.addEventListener("click", (event) => {
+  const open = menuToggle.getAttribute("aria-expanded") !== "true";
+  setMenu(open);
+
+  // The menu follows the logo in document order. Focus its first link
+  // when opened with the keyboard, so navigation is immediately reachable.
+  if (open && event.detail === 0 && navLinks.length) {
+    navLinks[0].focus();
+  }
 });
 
 function setActiveLink(hash) {
@@ -132,7 +128,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("click", (event) => {
-  if (!navigation.contains(event.target) && !menuToggle.contains(event.target)) {
+  if (!navigation.contains(event.target) && !menuToggle.contains(event.target) && !themeToggle.contains(event.target)) {
     setMenu(false);
   }
 });

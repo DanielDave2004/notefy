@@ -77,7 +77,8 @@ summary:focus-visible {
 }
 
 .container {
-  width: min(1240px, calc(100% - 88px));
+  width: calc(100% - 88px);
+  max-width: 1240px;
   margin-inline: auto;
 }
 
@@ -131,7 +132,7 @@ main[id] {
 
 .header-inner {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   min-height: var(--header-height);
   gap: 24px;
@@ -196,13 +197,15 @@ main[id] {
 
 .header-actions {
   justify-content: flex-end;
+  gap: 6px;
 }
 
 .icon-button {
   display: grid;
   place-items: center;
-  width: 35px;
-  height: 35px;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -359,6 +362,7 @@ main[id] {
 .download-meta {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
   align-items: center;
   margin-top: 12px;
 }
@@ -793,6 +797,8 @@ main[id] {
   justify-content: space-between;
   min-height: 80px;
   gap: 24px;
+  flex-wrap: wrap;
+  padding-block: 12px;
 }
 
 .footer-brand {
@@ -890,12 +896,25 @@ main[id] {
   }
 
   .header-inner {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
   }
 
   .brand-group {
-    gap: 7px;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .header-actions {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 5px;
+  }
+
+  .header-actions .icon-button {
+    width: 44px;
+    height: 44px;
   }
 
   .main-nav {
@@ -924,6 +943,10 @@ main[id] {
     flex-wrap: nowrap;
     gap: 0;
     padding: 7px 24px;
+    max-height: calc(100vh - var(--header-height));
+    max-height: calc(100dvh - var(--header-height));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }
@@ -933,6 +956,7 @@ main[id] {
   }
 
   .js-ready .main-nav .nav-link {
+    min-height: 44px;
     padding: 11px 5px;
   }
 
@@ -1002,13 +1026,33 @@ main[id] {
   }
 }
 
+/* Portrait tablets have room for a centered, stacked hero. */
+@media (min-width: 601px) and (max-width: 820px) {
+  .hero-content {
+    width: 100%;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .platform,
+  .hero-description {
+    margin-inline: auto;
+  }
+
+  .hero-actions,
+  .download-meta,
+  .hero-benefits {
+    justify-content: center;
+  }
+}
+
 @media (max-width: 480px) {
   .container {
     width: calc(100% - 32px);
   }
 
-  .brand-group {
-    gap: 4px;
+  .js-ready .main-nav {
+    padding-inline: 16px;
   }
 
   .brand {
@@ -1033,7 +1077,7 @@ main[id] {
   }
 
   .hero h1 {
-    font-size: clamp(32px, 9vw, 41px);
+    font-size: clamp(30px, 9vw, 41px);
   }
 
   .hero-description {
@@ -1048,7 +1092,7 @@ main[id] {
 
   .button {
     padding-inline: 13px;
-    min-height: 43px;
+    min-height: 44px;
     font-size: 13px;
   }
 
@@ -1143,6 +1187,89 @@ main[id] {
 
   .footer-nav {
     gap: 12px 20px;
+  }
+}
+
+/* Very narrow phones, compact browser windows, and larger text settings. */
+@media (max-width: 360px) {
+  .container {
+    width: calc(100% - 24px);
+  }
+
+  .header-inner {
+    gap: 6px;
+  }
+
+  .header-actions {
+    gap: 2px;
+  }
+
+  .hero {
+    gap: 17px;
+  }
+
+  .hero h1 {
+    font-size: 30px;
+    overflow-wrap: break-word;
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .button {
+    white-space: normal;
+  }
+
+  .showcase {
+    padding-inline: 6px;
+  }
+
+  .phone-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .step-card {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .step-icon {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* Fit wide but low-height screens without squeezing the text. */
+@media (min-width: 821px) and (max-width: 1050px) {
+  .hero-content {
+    padding-block: 9px;
+  }
+
+  .step-card {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .step-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .step-grid {
+    gap: 26px;
+  }
+
+  .step-connector {
+    right: -14px;
   }
 }
 
