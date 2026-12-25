@@ -276,14 +276,25 @@ void showNotefySnackBar(
 }) {
   if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
 
+  final hasAction = action != null;
+
+  // Flutter applies snackbar padding to both the message and the action.
+  // Reduce it around action buttons so the default 48 dp touch target
+  // doesn't make the snackbar taller than an ordinary message.
+  final verticalPadding = hasAction ? 4.0 : 16.0;
+  final minimumContentHeight = hasAction ? 48.0 : 24.0;
+
   final messenger = ScaffoldMessenger.of(context);
   messenger.clearSnackBars();
   messenger.showSnackBar(
     SnackBar(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: verticalPadding,
+      ),
       actionOverflowThreshold: 0.4,
       content: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 24),
+        constraints: BoxConstraints(minHeight: minimumContentHeight),
         child: Align(
           alignment: Alignment.centerLeft,
           heightFactor: 1,
