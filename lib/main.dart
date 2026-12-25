@@ -110,9 +110,7 @@ class _MainState extends State<myHomePage> {
     if (!mounted) return;
     setState(() {
       _grid = prefs['grid'] == true;
-      _sort = _sortOptions.containsKey(prefs['sort'])
-          ? prefs['sort'] as String
-          : 'modified';
+      _sort = _sortOptions.containsKey(prefs['sort']) ? prefs['sort'] as String : 'modified';
     });
   }
 
@@ -131,12 +129,7 @@ class _MainState extends State<myHomePage> {
   void _message(String text) {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
-        content: Text(text),
-      ),
-    );
+    showNotefySnackBar(context, text);
   }
 
   void _select(Map<String, String> note) {
@@ -148,10 +141,7 @@ class _MainState extends State<myHomePage> {
 
   Future<void> _openTrash() async {
     setState(() => _selected.clear());
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => const RecentlyDeletedPage()),
-    );
+    await Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const RecentlyDeletedPage()));
     await _refresh();
   }
 
@@ -167,12 +157,7 @@ class _MainState extends State<myHomePage> {
     try {
       final note = await importTextNote();
       if (note == null || !mounted) return;
-      final ok = await showConfirmDialog(
-        context,
-        title: 'Import TXT?',
-        message: 'Create a new note from "${note['title']}"?',
-        confirmText: 'Import',
-      );
+      final ok = await showConfirmDialog(context, title: 'Import TXT?', message: 'Create a new note from "${note['title']}"?', confirmText: 'Import');
       if (!ok || !mounted) return;
       await saveButton(note['title']!, note['description']!);
       await _refresh();
@@ -188,35 +173,21 @@ class _MainState extends State<myHomePage> {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     final sourceTab = _tab;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
-        content: Text(
-          paths.length == 1
-              ? 'Note Moved to Recently Deleted'
-              : 'Notes Moved to Recently Deleted',
-        ),
-        duration: const Duration(seconds: 5),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () async {
-            if (!mounted ||
-                _tab != sourceTab ||
-                ModalRoute.of(context)?.isCurrent != true)
-              return;
-            try {
-              for (final path in paths) {
-                await undoDeletedNote(path);
-              }
-              await _refresh();
-              _message(paths.length == 1 ? 'Note Restored' : 'Notes Restored');
-            } catch (_) {
-              await _refresh();
-              _message('Could not restore all notes');
-            }
-          },
-        ),
-      ),
+    showNotefySnackBar(
+      context,
+      paths.length == 1 ? 'Note Deleted' : 'Notes Deleted',
+      duration: const Duration(seconds: 5),
+      action: SnackBarAction(label: 'Undo', onPressed: () async {
+        if (!mounted || _tab != sourceTab || ModalRoute.of(context)?.isCurrent != true) return;
+        try {
+          for (final path in paths) { await undoDeletedNote(path); }
+          await _refresh();
+          _message(paths.length == 1 ? 'Note Restored' : 'Notes Restored');
+        } catch (_) {
+          await _refresh();
+          _message('Could not restore all notes');
+        }
+      }),
     );
   }
 
@@ -226,13 +197,9 @@ class _MainState extends State<myHomePage> {
     setState(() => _busy = true);
     try {
       if (action == 'delete') {
-        final ok = await showConfirmDialog(
-          context,
-          title: 'Delete Notes?',
-          message: 'Move ${notes.length} selected notes to Recently Deleted?',
-          confirmText: 'Delete',
-          icon: Icons.delete_outline,
-        );
+        final ok = await showConfirmDialog(context,
+          title: 'Delete Notes?', message: 'Move ${notes.length} selected notes to Recently Deleted?',
+          confirmText: 'Delete', icon: Icons.delete_outline);
         if (!ok || !mounted) return;
       }
       final allPinned = notes.every((n) => n['pinned'] == '1');
@@ -240,10 +207,8 @@ class _MainState extends State<myHomePage> {
       for (final note in notes) {
         final path = note['path']!;
         if (action == 'delete') await deleteNote(path);
-        if (action == 'pin' && (note['pinned'] == '1') == allPinned)
-          await togglePin(path);
-        if (action == 'favorite' && (note['favorite'] == '1') == allFavorite)
-          await toggleFavorite(path);
+        if (action == 'pin' && (note['pinned'] == '1') == allPinned) await togglePin(path);
+        if (action == 'favorite' && (note['favorite'] == '1') == allFavorite) await toggleFavorite(path);
       }
       if (mounted) setState(() => _selected.clear());
       await _refresh();
@@ -277,8 +242,7 @@ class _MainState extends State<myHomePage> {
         final path = note['path']!;
         await deleteNote(path);
         await _refresh();
-        if (mounted &&
-            _tab == sourceTab &&
+        if (mounted && _tab == sourceTab &&
             ModalRoute.of(context)?.isCurrent == true) {
           _undoMessage([path]);
         }
@@ -337,27 +301,19 @@ class _MainState extends State<myHomePage> {
 
   String get _tabTitle {
     switch (_tab) {
-      case _favoritesTab:
-        return 'Favorites';
-      case _lockedTab:
-        return 'Locked Notes';
-      case _archiveTab:
-        return 'Archived Notes';
-      default:
-        return 'All Notes';
+      case _favoritesTab: return 'Favorites';
+      case _lockedTab: return 'Locked Notes';
+      case _archiveTab: return 'Archived Notes';
+      default: return 'All Notes';
     }
   }
 
   String get _searchHint {
     switch (_tab) {
-      case _favoritesTab:
-        return 'Search favorites';
-      case _lockedTab:
-        return 'Search locked notes';
-      case _archiveTab:
-        return 'Search archived notes';
-      default:
-        return 'Search notes';
+      case _favoritesTab: return 'Search favorites';
+      case _lockedTab: return 'Search locked notes';
+      case _archiveTab: return 'Search archived notes';
+      default: return 'Search notes';
     }
   }
 
@@ -369,34 +325,20 @@ class _MainState extends State<myHomePage> {
       final q = _query.toLowerCase();
       list = list.where((n) {
         return (n['title'] ?? '').toLowerCase().contains(q) ||
-            (!isLocked(n) &&
-                plainNoteText(
-                  n['description'] ?? '',
-                ).toLowerCase().contains(q));
+            (!isLocked(n) && plainNoteText(n['description'] ?? '').toLowerCase().contains(q));
       });
     }
     final sorted = list.toList();
     sorted.sort((a, b) {
       final pin = (b['pinned'] ?? '0').compareTo(a['pinned'] ?? '0');
       if (pin != 0) return pin;
-      final title = a['title']!.toLowerCase().compareTo(
-        b['title']!.toLowerCase(),
-      );
+      final title = a['title']!.toLowerCase().compareTo(b['title']!.toLowerCase());
       final int order;
       switch (_sort) {
-        case 'az':
-          order = title;
-          break;
-        case 'za':
-          order = -title;
-          break;
-        case 'created':
-          order = int.parse(b['created']!).compareTo(int.parse(a['created']!));
-          break;
-        default:
-          order = int.parse(
-            b['modified']!,
-          ).compareTo(int.parse(a['modified']!));
+        case 'az': order = title; break;
+        case 'za': order = -title; break;
+        case 'created': order = int.parse(b['created']!).compareTo(int.parse(a['created']!)); break;
+        default: order = int.parse(b['modified']!).compareTo(int.parse(a['modified']!));
       }
       return order != 0 ? order : a['path']!.compareTo(b['path']!);
     });
@@ -427,16 +369,9 @@ class _MainState extends State<myHomePage> {
       MaterialPageRoute(builder: (context) => const EditNote()),
     );
     await _refresh();
-    if (saved == true &&
-        mounted &&
-        _tab == sourceTab &&
+    if (saved == true && mounted && _tab == sourceTab &&
         ModalRoute.of(context)?.isCurrent == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
-          content: Text('Note Saved'),
-        ),
-      );
+      showNotefySnackBar(context, 'Note Saved');
     }
   }
 
@@ -448,9 +383,7 @@ class _MainState extends State<myHomePage> {
       MaterialPageRoute(builder: (context) => NoteDetail(note: note)),
     );
     await _refresh();
-    if (deleted == true &&
-        mounted &&
-        _tab == sourceTab &&
+    if (deleted == true && mounted && _tab == sourceTab &&
         ModalRoute.of(context)?.isCurrent == true) {
       _undoMessage([note['path']!]);
     }
@@ -478,109 +411,70 @@ class _MainState extends State<myHomePage> {
         if (!didPop && !_busy) setState(() => _selected.clear());
       },
       child: Scaffold(
-        key: _scaffoldKey,
-        drawer: _buildDrawer(context),
+      key: _scaffoldKey,
+      drawer: _buildDrawer(context),
 
-        // ===== APP BAR: menu + "Notefy" + info =====
-        appBar: _selected.isNotEmpty
-            ? AppBar(
-                leading: IconButton(
-                  tooltip: 'Clear Selection',
-                  icon: const Icon(Icons.close),
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() => _selected.clear()),
-                ),
-                title: Text('${_selected.length} Selected'),
-                actions: [
-                  IconButton(
-                    tooltip: 'Select All Visible',
-                    icon: const Icon(Icons.select_all),
-                    onPressed: _busy
-                        ? null
-                        : () => setState(
-                            () => _selected.addAll(
-                              _visibleNotes.map((n) => n['path']!),
-                            ),
-                          ),
-                  ),
-                  PopupMenuButton<String>(
-                    enabled: !_busy,
-                    onSelected: _bulkAction,
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'pin', child: Text('Pin / Unpin')),
-                      PopupMenuItem(
-                        value: 'favorite',
-                        child: Text('Favorite / Unfavorite'),
-                      ),
-                      PopupMenuItem(value: 'delete', child: Text('Delete')),
-                    ],
-                  ),
-                ],
-              )
-            : AppBar(
-                leading: IconButton(
-                  tooltip: 'Menu',
-                  icon: const Icon(Icons.menu),
-                  onPressed: _openDrawer,
-                ),
-                title: const Text(
-                  'Notefy',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22),
-                ),
-                actions: [
-                  IconButton(
-                    tooltip: 'About Notefy',
-                    icon: const Icon(Icons.info_outline),
-                    onPressed: () => showInfoDialog(context),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                bottom: PreferredSize(
-                  preferredSize: const Size.fromHeight(1),
-                  child: Divider(height: 1, color: borderColorOf(context)),
-                ),
-              ),
-
-        floatingActionButton:
-            (_tab == _settingsTab ||
-                    _tab == _lockedTab ||
-                    _tab == _archiveTab) ||
-                _selected.isNotEmpty
-            ? null
-            : FloatingActionButton.extended(
-                onPressed: _busy ? null : _addNote,
-                icon: const Icon(Icons.add),
-                label: const Text('New Note'),
-              ),
-        bottomNavigationBar: _buildBottomNav(context),
-
-        // ===== BODY: search bar + list (or settings) =====
-        body: Column(
-          children: [
-            if (_tab != _settingsTab) _buildSearch(context),
-            Expanded(
-              child: _tab == _settingsTab
-                  ? SettingsPage(
-                      noteCount: _activeNotes.length,
-                      onBusyChanged: (busy) {
-                        if (mounted) setState(() => _busy = busy);
-                      },
-                      onRestored: () async {
-                        await _loadPreferences();
-                        await _refresh();
-                        await loadThemeMode();
-                      },
-                      onOpenTrash: _openTrash,
-                      onOpenArchive: _openArchive,
-                      onImport: _importText,
-                    )
-                  : _buildNotesTab(context),
-            ),
-          ],
+      // ===== APP BAR: menu + "Notefy" + info =====
+      appBar: _selected.isNotEmpty ? AppBar(
+        leading: IconButton(tooltip: 'Clear Selection', icon: const Icon(Icons.close), onPressed: _busy ? null : () => setState(() => _selected.clear())),
+        title: Text('${_selected.length} Selected'),
+        actions: [
+          IconButton(tooltip: 'Select All Visible', icon: const Icon(Icons.select_all), onPressed: _busy ? null : () => setState(() => _selected.addAll(_visibleNotes.map((n) => n['path']!)))),
+          PopupMenuButton<String>(enabled: !_busy, onSelected: _bulkAction, itemBuilder: (_) => const [
+            PopupMenuItem(value: 'pin', child: Text('Pin / Unpin')),
+            PopupMenuItem(value: 'favorite', child: Text('Favorite / Unfavorite')),
+            PopupMenuItem(value: 'delete', child: Text('Delete')),
+          ]),
+        ],
+      ) : AppBar(
+        leading: IconButton(
+          tooltip: 'Menu',
+          icon: const Icon(Icons.menu),
+          onPressed: _openDrawer,
+        ),
+        title: const Text(
+          'Notefy',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'About Notefy',
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => showInfoDialog(context),
+          ),
+          const SizedBox(width: 4),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: borderColorOf(context)),
         ),
       ),
-    );
+
+      floatingActionButton: (_tab == _settingsTab || _tab == _lockedTab || _tab == _archiveTab) || _selected.isNotEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _busy ? null : _addNote,
+              icon: const Icon(Icons.add),
+              label: const Text('New Note'),
+            ),
+      bottomNavigationBar: _buildBottomNav(context),
+
+      // ===== BODY: search bar + list (or settings) =====
+      body: Column(
+        children: [
+          if (_tab != _settingsTab) _buildSearch(context),
+          Expanded(
+            child: _tab == _settingsTab
+                ? SettingsPage(noteCount: _activeNotes.length, onBusyChanged: (busy) { if (mounted) setState(() => _busy = busy); }, onRestored: () async {
+                    await _loadPreferences();
+                    await _refresh();
+                    await loadThemeMode();
+                  }, onOpenTrash: _openTrash, onOpenArchive: _openArchive, onImport: _importText)
+                : _buildNotesTab(context),
+          ),
+        ],
+      ),
+    ));
   }
 
   // ===== SEARCH BAR (inside the body) =====
@@ -597,10 +491,7 @@ class _MainState extends State<myHomePage> {
       child: TextField(
         controller: _searchController,
         textInputAction: TextInputAction.search,
-        onChanged: (value) => setState(() {
-          _query = value.trim();
-          _selected.clear();
-        }),
+        onChanged: (value) => setState(() { _query = value.trim(); _selected.clear(); }),
         decoration: InputDecoration(
           hintText: _searchHint,
           prefixIcon: const Icon(Icons.search),
@@ -611,10 +502,7 @@ class _MainState extends State<myHomePage> {
                   icon: const Icon(Icons.close),
                   onPressed: () {
                     _searchController.clear();
-                    setState(() {
-                      _query = '';
-                      _selected.clear();
-                    });
+                    setState(() { _query = ''; _selected.clear(); });
                   },
                 ),
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -637,19 +525,11 @@ class _MainState extends State<myHomePage> {
 
     Widget content;
     if (_tab == _lockedTab && _lockedCount == 0) {
-      content = _emptyState(
-        context,
-        Icons.lock_outline,
-        'No Locked Notes',
-        'Lock a note from its options menu to keep it here.',
-      );
+      content = _emptyState(context, Icons.lock_outline, 'No Locked Notes',
+          'Lock a note from its options menu to keep it here.');
     } else if (_tab == _archiveTab && _archiveCount == 0) {
-      content = _emptyState(
-        context,
-        Icons.archive_outlined,
-        'No Archived Notes',
-        'Archive a note from its options menu to keep it here.',
-      );
+      content = _emptyState(context, Icons.archive_outlined, 'No Archived Notes',
+          'Archive a note from its options menu to keep it here.');
     } else if (_tab == _notesTab && _activeNotes.isEmpty) {
       content = _emptyState(
         context,
@@ -682,46 +562,28 @@ class _MainState extends State<myHomePage> {
           selecting: _selected.isNotEmpty,
           onTap: () {
             if (_busy) return;
-            if (_selected.isNotEmpty) {
-              _select(note);
-            } else {
-              _openNote(note);
-            }
+            if (_selected.isNotEmpty) { _select(note); } else { _openNote(note); }
           },
-          onLongPress: () {
-            if (!_busy) _select(note);
-          },
+          onLongPress: () { if (!_busy) _select(note); },
           onFavorite: () => _toggleFavorite(note),
           onAction: (action) => _noteAction(note, action),
         );
       }
-
-      content = _grid
-          ? LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = ((constraints.maxWidth - 22) / 160)
-                    .floor()
-                    .clamp(1, 4)
-                    .toInt();
-                return GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisExtent: 190,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: visible.length,
-                  itemBuilder: (_, index) => card(index),
-                );
-              },
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-              itemCount: visible.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (_, index) => card(index),
-            );
+      content = _grid ? LayoutBuilder(builder: (context, constraints) {
+        final columns = ((constraints.maxWidth - 22) / 160).floor().clamp(1, 4).toInt();
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns, mainAxisExtent: 190, crossAxisSpacing: 10, mainAxisSpacing: 10),
+          itemCount: visible.length,
+          itemBuilder: (_, index) => card(index),
+        );
+      }) : ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        itemCount: visible.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, index) => card(index),
+      );
     }
 
     return Column(
@@ -746,26 +608,11 @@ class _MainState extends State<myHomePage> {
                 style: TextStyle(fontSize: 13, color: muted),
               ),
               PopupMenuButton<String>(
-                tooltip: 'Sort Notes',
-                icon: const Icon(Icons.sort),
-                initialValue: _sort,
-                onSelected: (value) => _setView(sort: value),
-                itemBuilder: (_) => _sortOptions.entries
-                    .map(
-                      (entry) => PopupMenuItem(
-                        value: entry.key,
-                        child: Text(entry.value),
-                      ),
-                    )
-                    .toList(),
+                tooltip: 'Sort Notes', icon: const Icon(Icons.sort),
+                initialValue: _sort, onSelected: (value) => _setView(sort: value),
+                itemBuilder: (_) => _sortOptions.entries.map((entry) => PopupMenuItem(value: entry.key, child: Text(entry.value))).toList(),
               ),
-              IconButton(
-                tooltip: _grid ? 'List View' : 'Grid View',
-                icon: Icon(
-                  _grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
-                ),
-                onPressed: () => _setView(grid: !_grid),
-              ),
+              IconButton(tooltip: _grid ? 'List View' : 'Grid View', icon: Icon(_grid ? Icons.view_list_outlined : Icons.grid_view_outlined), onPressed: () => _setView(grid: !_grid)),
             ],
           ),
         ),
@@ -893,37 +740,23 @@ class _MainState extends State<myHomePage> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        'Notefy',
-                                        style: theme.textTheme.titleLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                      ),
-                                      Text(
-                                        'Your Personal Notebook',
-                                        style: theme.textTheme.bodySmall,
-                                      ),
+                                      Text('Notefy', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                                      Text('Your Personal Notebook', style: theme.textTheme.bodySmall),
                                     ],
                                   ),
                                 ),
                                 IconButton(
                                   tooltip: 'Close Menu',
-                                  onPressed: () =>
-                                      _scaffoldKey.currentState?.closeDrawer(),
+                                  onPressed: () => _scaffoldKey.currentState?.closeDrawer(),
                                   icon: const Icon(Icons.close),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 16),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                                horizontal: 4,
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
                               decoration: BoxDecoration(
                                 color: scheme.surface,
                                 border: Border.all(color: borderColor),
@@ -931,16 +764,8 @@ class _MainState extends State<myHomePage> {
                               ),
                               child: Row(
                                 children: [
-                                  _drawerStat(
-                                    context,
-                                    'Notes',
-                                    _activeNotes.length,
-                                  ),
-                                  _drawerStat(
-                                    context,
-                                    'Favorites',
-                                    _favoriteCount,
-                                  ),
+                                  _drawerStat(context, 'Notes', _activeNotes.length),
+                                  _drawerStat(context, 'Favorites', _favoriteCount),
                                   _drawerStat(context, 'Locked', _lockedCount),
                                 ],
                               ),
@@ -950,34 +775,10 @@ class _MainState extends State<myHomePage> {
                       ),
                       Divider(color: borderColor),
                       _drawerSection(context, 'Library'),
-                      _drawerItem(
-                        context,
-                        const NoteIcon(),
-                        'Notes',
-                        _notesTab,
-                        count: _activeNotes.length,
-                      ),
-                      _drawerItem(
-                        context,
-                        const Icon(Icons.star_outline),
-                        'Favorites',
-                        _favoritesTab,
-                        count: _favoriteCount,
-                      ),
-                      _drawerItem(
-                        context,
-                        const Icon(Icons.lock_outline),
-                        'Locked',
-                        _lockedTab,
-                        count: _lockedCount,
-                      ),
-                      _drawerItem(
-                        context,
-                        const Icon(Icons.archive_outlined),
-                        'Archive',
-                        _archiveTab,
-                        count: _archiveCount,
-                      ),
+                      _drawerItem(context, const NoteIcon(), 'Notes', _notesTab, count: _activeNotes.length),
+                      _drawerItem(context, const Icon(Icons.star_outline), 'Favorites', _favoritesTab, count: _favoriteCount),
+                      _drawerItem(context, const Icon(Icons.lock_outline), 'Locked', _lockedTab, count: _lockedCount),
+                      _drawerItem(context, const Icon(Icons.archive_outlined), 'Archive', _archiveTab, count: _archiveCount),
                       Divider(color: borderColor, height: 24),
                       _drawerSection(context, 'Management'),
                       ListTile(
@@ -988,12 +789,7 @@ class _MainState extends State<myHomePage> {
                           _openTrash();
                         },
                       ),
-                      _drawerItem(
-                        context,
-                        const Icon(Icons.settings_outlined),
-                        'Settings',
-                        _settingsTab,
-                      ),
+                      _drawerItem(context, const Icon(Icons.settings_outlined), 'Settings', _settingsTab),
                     ],
                   ),
                 ),
@@ -1037,20 +833,12 @@ class _MainState extends State<myHomePage> {
     return Expanded(
       child: Column(
         children: [
-          Text(
-            '$count',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: selectedColorOf(context),
-            ),
-          ),
+          Text('$count', style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: selectedColorOf(context),
+          )),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: theme.textTheme.bodySmall,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          Text(label, style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
     );
@@ -1077,17 +865,12 @@ class _MainState extends State<myHomePage> {
         borderRadius: BorderRadius.circular(10),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           selected: _tab == index,
           selectedTileColor: selectedTintOf(context),
           selectedColor: selectedColorOf(context),
           leading: icon,
-          title: Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
+          title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
           trailing: count == null
               ? null
               : Text(
@@ -1116,17 +899,9 @@ class _NoteCard extends StatelessWidget {
   final VoidCallback onFavorite;
   final ValueChanged<String> onAction;
 
-  const _NoteCard({
-    required this.note,
-    required this.query,
-    required this.grid,
-    required this.selected,
-    required this.selecting,
-    required this.onTap,
-    required this.onLongPress,
-    required this.onFavorite,
-    required this.onAction,
-  });
+  const _NoteCard({required this.note, required this.query, required this.grid, required this.selected,
+    required this.selecting, required this.onTap, required this.onLongPress,
+    required this.onFavorite, required this.onAction});
 
   @override
   Widget build(BuildContext context) {
@@ -1135,22 +910,11 @@ class _NoteCard extends StatelessWidget {
     final pinned = note['pinned'] == '1';
     final favorite = note['favorite'] == '1';
     final locked = isLocked(note);
-    final preview = locked
-        ? 'Password protected'
-        : plainNoteText(note['description'] ?? '').trim();
-    final title = highlightedText(
-      context,
-      note['title'] ?? '',
-      query,
-      const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-      grid ? 2 : 1,
-    );
-    final date = Text(
-      formatDate(note['modified'] ?? ''),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 12, color: muted),
-    );
+    final preview = locked ? 'Password protected' : plainNoteText(note['description'] ?? '').trim();
+    final title = highlightedText(context, note['title'] ?? '', query,
+      const TextStyle(fontSize: 16, fontWeight: FontWeight.w700), grid ? 2 : 1);
+    final date = Text(formatDate(note['modified'] ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 12, color: muted));
     final previewStyle = TextStyle(fontSize: 13, height: 1.3, color: muted);
     final double leadingSize = grid ? 34 : 48;
     final double leadingIconSize = grid ? 21 : 28;
@@ -1174,164 +938,85 @@ class _NoteCard extends StatelessWidget {
             background: scheme.primary,
             iconColor: scheme.onPrimary,
           );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (pinned && !grid)
-          Icon(Icons.push_pin, size: 16, color: scheme.secondary),
-        if (!selecting) ...[
-          if (!grid)
-            IconButton(
-              tooltip: favorite ? 'Remove from Favorites' : 'Favorite',
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 40),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                favorite ? Icons.star : Icons.star_border,
-                size: 20,
-                color: favorite ? scheme.secondary : muted,
-              ),
-              onPressed: onFavorite,
-            ),
-          PopupMenuButton<String>(
-            padding: EdgeInsets.zero,
-            tooltip: 'Note Actions',
-            icon: const Icon(Icons.more_vert, size: 20),
-            onSelected: (action) {
-              if (action == 'favorite') {
-                onFavorite();
-              } else {
-                onAction(action);
-              }
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: 'delete', child: Text('Delete Note')),
-              PopupMenuItem(
-                value: 'pin',
-                child: Text(pinned ? 'Unpin Note' : 'Pin Note'),
-              ),
-              if (grid)
-                PopupMenuItem(
-                  value: 'favorite',
-                  child: Text(favorite ? 'Remove from Favorites' : 'Favorite'),
-                ),
-              PopupMenuItem(
-                value: 'archive',
-                child: Text(
-                  note['archived'] == '1' ? 'Unarchive Note' : 'Archive Note',
-                ),
-              ),
-              if (!locked) ...[
-                const PopupMenuItem(
-                  value: 'duplicate',
-                  child: Text('Duplicate Note'),
-                ),
-                const PopupMenuItem(value: 'lock', child: Text('Lock Note')),
-                const PopupMenuItem(value: 'share', child: Text('Share Note')),
-                const PopupMenuItem(value: 'export', child: Text('Export TXT')),
-                const PopupMenuItem(value: 'pdf', child: Text('Export PDF')),
-              ],
+    final actions = Row(mainAxisSize: MainAxisSize.min, children: [
+      if (pinned && !grid) Icon(Icons.push_pin, size: 16, color: scheme.secondary),
+      if (!selecting) ...[
+        if (!grid) IconButton(tooltip: favorite ? 'Remove from Favorites' : 'Favorite',
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 40), padding: EdgeInsets.zero, icon: Icon(favorite ? Icons.star : Icons.star_border, size: 20, color: favorite ? scheme.secondary : muted), onPressed: onFavorite),
+        PopupMenuButton<String>(padding: EdgeInsets.zero, tooltip: 'Note Actions', icon: const Icon(Icons.more_vert, size: 20), onSelected: (action) { if (action == 'favorite') { onFavorite(); } else { onAction(action); } },
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'delete', child: Text('Delete Note')),
+            PopupMenuItem(value: 'pin', child: Text(pinned ? 'Unpin Note' : 'Pin Note')),
+            if (grid) PopupMenuItem(value: 'favorite', child: Text(favorite ? 'Remove from Favorites' : 'Favorite')),
+            PopupMenuItem(value: 'archive', child: Text(note['archived'] == '1' ? 'Unarchive Note' : 'Archive Note')),
+            if (!locked) ...[
+              const PopupMenuItem(value: 'duplicate', child: Text('Duplicate Note')),
+              const PopupMenuItem(value: 'lock', child: Text('Lock Note')),
+              const PopupMenuItem(value: 'share', child: Text('Share Note')),
+              const PopupMenuItem(value: 'export', child: Text('Export TXT')),
+              const PopupMenuItem(value: 'pdf', child: Text('Export PDF')),
             ],
-          ),
-        ],
+          ]),
       ],
-    );
+    ]);
     return Material(
       color: selected ? selectedTintOf(context) : scheme.surface,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: selected ? scheme.secondary : borderColorOf(context),
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: grid
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      height: 48,
-                      child: Row(
-                        children: [
-                          leading,
-                          const Spacer(),
-                          if (favorite && !selecting)
-                            Icon(Icons.star, size: 18, color: scheme.secondary),
-                          actions,
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        if (pinned)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 4),
-                            child: Icon(
-                              Icons.push_pin,
-                              size: 14,
-                              color: scheme.secondary,
-                            ),
-                          ),
-                        Expanded(child: title),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final style = DefaultTextStyle.of(
-                            context,
-                          ).style.merge(previewStyle);
-                          final painter = TextPainter(
-                            text: TextSpan(text: 'Ag', style: style),
-                            textDirection: Directionality.of(context),
-                            textScaler: MediaQuery.textScalerOf(context),
-                          )..layout();
-                          final lineHeight = painter.preferredLineHeight;
-                          painter.dispose();
-                          final maxLines = (constraints.maxHeight / lineHeight)
-                              .floor()
-                              .clamp(0, 3)
-                              .toInt();
-                          if (maxLines == 0) return const SizedBox.shrink();
-                          return Align(
-                            alignment: Alignment.topLeft,
-                            child: highlightedText(
-                              context,
-                              preview.isEmpty ? 'No description' : preview,
-                              locked ? '' : query,
-                              previewStyle,
-                              maxLines,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    date,
-                  ],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    leading,
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [title, const SizedBox(height: 6), date],
-                      ),
-                    ),
-                    actions,
-                  ],
-                ),
-        ),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: selected ? scheme.secondary : borderColorOf(context))),
+      child: InkWell(onTap: onTap, onLongPress: onLongPress, child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: grid ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                leading,
+                const Spacer(),
+                if (favorite && !selecting)
+                  Icon(Icons.star, size: 18, color: scheme.secondary),
+                actions,
+              ],
+            ),
+          ),
+          const SizedBox(height: 4), Row(children: [if (pinned) Padding(padding: const EdgeInsets.only(right: 4), child: Icon(Icons.push_pin, size: 14, color: scheme.secondary)), Expanded(child: title)]), const SizedBox(height: 4),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final style = DefaultTextStyle.of(context).style.merge(previewStyle);
+                final painter = TextPainter(
+                  text: TextSpan(text: 'Ag', style: style),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout();
+                final lineHeight = painter.preferredLineHeight;
+                painter.dispose();
+                final maxLines = (constraints.maxHeight / lineHeight)
+                    .floor()
+                    .clamp(0, 3)
+                    .toInt();
+                if (maxLines == 0) return const SizedBox.shrink();
+                return Align(
+                  alignment: Alignment.topLeft,
+                  child: highlightedText(
+                    context,
+                    preview.isEmpty ? 'No description' : preview,
+                    locked ? '' : query,
+                    previewStyle,
+                    maxLines,
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 6),
+          date,
+        ]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          leading, const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            title, const SizedBox(height: 6), date,
+          ])), actions,
+        ]),
+      )),
     );
   }
 }

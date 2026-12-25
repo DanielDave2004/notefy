@@ -28,21 +28,12 @@ class _NoteDetailState extends State<NoteDetail> {
     try {
       if (action == 'pin') {
         await togglePin(_note['path']!);
-        if (mounted)
-          setState(
-            () => _note = {
-              ..._note,
-              'pinned': _note['pinned'] == '1' ? '0' : '1',
-            },
-          );
+        if (mounted) setState(() => _note = {..._note, 'pinned': _note['pinned'] == '1' ? '0' : '1'});
       } else if (action == 'archive') {
         await setArchived(_note['path']!, _note['archived'] != '1');
         if (mounted) Navigator.pop(context, false);
       } else if (action == 'duplicate') {
-        await saveButton(
-          '${_note['title']} (Copy)',
-          _note['description'] ?? '',
-        );
+        await saveButton('${_note['title']} (Copy)', _note['description'] ?? '');
         _message('Note Duplicated');
       } else if (action == 'lock') {
         final password = await requestPassword(context, creating: true);
@@ -68,12 +59,7 @@ class _NoteDetailState extends State<NoteDetail> {
   void _message(String text) {
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
-        content: Text(text),
-      ),
-    );
+    showNotefySnackBar(context, text);
   }
 
   bool get _isFavorite => _note['favorite'] == '1';
@@ -99,12 +85,7 @@ class _NoteDetailState extends State<NoteDetail> {
       if (updated.isNotEmpty) {
         setState(() => _note = updated.first);
         if (ModalRoute.of(context)?.isCurrent == true) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 19),
-              content: Text('Note Updated'),
-            ),
-          );
+          showNotefySnackBar(context, 'Note Updated');
         }
       }
     }
@@ -175,21 +156,14 @@ class _NoteDetailState extends State<NoteDetail> {
                           color: selectedTintOf(context),
                           borderRadius: BorderRadius.circular(24),
                         ),
-                        child: Icon(
-                          Icons.lock_outline,
-                          size: 38,
-                          color: selectedColorOf(context),
-                        ),
+                        child: Icon(Icons.lock_outline, size: 38, color: selectedColorOf(context)),
                       ),
                     ),
                     const SizedBox(height: 20),
                     const Text(
                       'This Note Is Locked',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -201,11 +175,7 @@ class _NoteDetailState extends State<NoteDetail> {
                     ElevatedButton.icon(
                       onPressed: _busy ? null : () => _unlock(false),
                       icon: _busy
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.lock_open_outlined),
                       label: const Text('Unlock Note'),
                     ),
@@ -218,9 +188,7 @@ class _NoteDetailState extends State<NoteDetail> {
                         minimumSize: const Size(0, 48),
                         foregroundColor: selectedColorOf(context),
                         side: BorderSide(color: borderColorOf(context)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -228,9 +196,7 @@ class _NoteDetailState extends State<NoteDetail> {
                       onPressed: _busy ? null : _confirmDelete,
                       icon: const Icon(Icons.delete_outline),
                       label: const Text('Delete Note'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: scheme.error,
-                      ),
+                      style: TextButton.styleFrom(foregroundColor: scheme.error),
                     ),
                   ],
                 ),
@@ -249,12 +215,7 @@ class _NoteDetailState extends State<NoteDetail> {
       final password = await requestPassword(context, creating: false);
       if (password == null || !mounted) return;
       if (remove) {
-        final ok = await showConfirmDialog(
-          context,
-          title: 'Remove Lock?',
-          message: 'This note will be stored as ordinary text again.',
-          confirmText: 'Remove',
-        );
+        final ok = await showConfirmDialog(context, title: 'Remove Lock?', message: 'This note will be stored as ordinary text again.', confirmText: 'Remove');
         if (!ok || !mounted) return;
         await removeNoteLock(_note, password);
         if (mounted) Navigator.pop(context, false);
@@ -274,25 +235,13 @@ class _NoteDetailState extends State<NoteDetail> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        plain['title']!,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      Text(plain['title']!, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 12),
                       Row(
                         children: [
                           const Icon(Icons.lock_outline, size: 16),
                           const SizedBox(width: 6),
-                          Text(
-                            'Read-only · Protected',
-                            style: TextStyle(
-                              color: mutedColorOf(context),
-                              fontSize: 12,
-                            ),
-                          ),
+                          Text('Read-only · Protected', style: TextStyle(color: mutedColorOf(context), fontSize: 12)),
                         ],
                       ),
                       const SizedBox(height: 18),
@@ -308,7 +257,7 @@ class _NoteDetailState extends State<NoteDetail> {
         );
       }
     } catch (_) {
-      _message('Could not unlock note. Check the password.');
+      _message('Could not unlock note');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -340,25 +289,12 @@ class _NoteDetailState extends State<NoteDetail> {
           ),
           const ThemeToggleButton(),
           PopupMenuButton<String>(
-            tooltip: 'Note Actions',
-            enabled: !_busy,
-            onSelected: _action,
+            tooltip: 'Note Actions', enabled: !_busy, onSelected: _action,
             itemBuilder: (_) => [
               const PopupMenuItem(value: 'delete', child: Text('Delete Note')),
-              PopupMenuItem(
-                value: 'pin',
-                child: Text(_note['pinned'] == '1' ? 'Unpin Note' : 'Pin Note'),
-              ),
-              PopupMenuItem(
-                value: 'archive',
-                child: Text(
-                  _note['archived'] == '1' ? 'Unarchive Note' : 'Archive Note',
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'duplicate',
-                child: Text('Duplicate Note'),
-              ),
+              PopupMenuItem(value: 'pin', child: Text(_note['pinned'] == '1' ? 'Unpin Note' : 'Pin Note')),
+              PopupMenuItem(value: 'archive', child: Text(_note['archived'] == '1' ? 'Unarchive Note' : 'Archive Note')),
+              const PopupMenuItem(value: 'duplicate', child: Text('Duplicate Note')),
               const PopupMenuItem(value: 'lock', child: Text('Lock Note')),
               const PopupMenuItem(value: 'share', child: Text('Share Note')),
               const PopupMenuItem(value: 'export', child: Text('Export TXT')),
@@ -407,19 +343,10 @@ class _NoteDetailState extends State<NoteDetail> {
                 ),
                 const SizedBox(height: 22),
 
-                Text(
-                  'Created: ${formatDate(_note['created'] ?? '')}',
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                Text(
-                  'Modified: ${formatDate(_note['modified'] ?? '')}',
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
+                Text('Created: ${formatDate(_note['created'] ?? '')}', style: TextStyle(fontSize: 12, color: muted)),
+                Text('Modified: ${formatDate(_note['modified'] ?? '')}', style: TextStyle(fontSize: 12, color: muted)),
                 const SizedBox(height: 18),
-                if (plainNoteText(description).isEmpty)
-                  Text('No description', style: TextStyle(color: muted))
-                else
-                  FormattedNote(description),
+                if (plainNoteText(description).isEmpty) Text('No description', style: TextStyle(color: muted)) else FormattedNote(description),
               ],
             ),
           ),

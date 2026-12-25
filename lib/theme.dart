@@ -125,18 +125,8 @@ String formatDate(String millis) {
   if (diff == 1) return 'Yesterday, $time';
 
   const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
   final date = '${months[d.month - 1]} ${d.day}';
   return d.year == now.year ? date : '$date, ${d.year}';
@@ -146,21 +136,20 @@ ThemeData buildTheme(Brightness brightness) {
   final bool dark = brightness == Brightness.dark;
   final NotefyColors c = NotefyColors.from(kPrimaryColor, brightness);
 
-  final ColorScheme scheme =
-      ColorScheme.fromSeed(
-        seedColor: kPrimaryColor,
-        brightness: brightness,
-      ).copyWith(
-        primary: kPrimaryColor,
-        onPrimary: kOnPrimaryColor,
-        secondary: c.strong,
-        onSecondary: kOnPrimaryColor,
-        secondaryContainer: kPrimaryColor,
-        onSecondaryContainer: kOnPrimaryColor,
-        tertiary: c.soft,
-        surface: c.surface,
-        onSurface: c.text,
-      );
+  final ColorScheme scheme = ColorScheme.fromSeed(
+    seedColor: kPrimaryColor,
+    brightness: brightness,
+  ).copyWith(
+    primary: kPrimaryColor,
+    onPrimary: kOnPrimaryColor,
+    secondary: c.strong,
+    onSecondary: kOnPrimaryColor,
+    secondaryContainer: kPrimaryColor,
+    onSecondaryContainer: kOnPrimaryColor,
+    tertiary: c.soft,
+    surface: c.surface,
+    onSurface: c.text,
+  );
 
   OutlineInputBorder fieldBorder(Color color, double width) {
     return OutlineInputBorder(
@@ -195,7 +184,9 @@ ThemeData buildTheme(Brightness brightness) {
         foregroundColor: kOnPrimaryColor,
         minimumSize: const Size.fromHeight(48),
         textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -209,7 +200,9 @@ ThemeData buildTheme(Brightness brightness) {
         fontWeight: FontWeight.w700,
         fontSize: 16,
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -246,7 +239,9 @@ ThemeData buildTheme(Brightness brightness) {
       }),
       trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.disabled)) return null;
-        return states.contains(WidgetState.selected) ? kPrimaryColor : c.muted;
+        return states.contains(WidgetState.selected)
+            ? kPrimaryColor
+            : c.muted;
       }),
       trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.disabled)) return null;
@@ -256,7 +251,9 @@ ThemeData buildTheme(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
       elevation: 0,
       backgroundColor: dark ? kPrimaryColor : c.text,
       actionTextColor: dark ? kOnPrimaryColor : kPrimaryColor,
@@ -265,6 +262,40 @@ ThemeData buildTheme(Brightness brightness) {
         fontSize: 14,
         fontWeight: FontWeight.w500,
       ),
+    ),
+  );
+}
+
+// Shared snackbar layout: readable at normal text sizes without becoming
+// unnecessarily tall when an action or a longer message is present.
+void showNotefySnackBar(
+  BuildContext context,
+  String message, {
+  SnackBarAction? action,
+  Duration duration = const Duration(seconds: 4),
+}) {
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.clearSnackBars();
+  messenger.showSnackBar(
+    SnackBar(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      actionOverflowThreshold: 0.4,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 24),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          heightFactor: 1,
+          child: Text(
+            message,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+      duration: duration,
+      action: action,
     ),
   );
 }

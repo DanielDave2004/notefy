@@ -25,13 +25,10 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
     setState(() => _busy = true);
     try {
       if (!restore) {
-        final confirmed = await showConfirmDialog(
-          context,
+        final confirmed = await showConfirmDialog(context,
           title: 'Delete Permanently?',
           message: 'This note cannot be recovered.',
-          confirmText: 'Delete',
-          icon: Icons.delete_forever_outlined,
-        );
+          confirmText: 'Delete', icon: Icons.delete_forever_outlined);
         if (!confirmed || !mounted) return;
       }
       if (restore) {
@@ -52,73 +49,36 @@ class _RecentlyDeletedPageState extends State<RecentlyDeletedPage> {
   void _message(String message) {
     if (ModalRoute.of(context)?.isCurrent != true) return;
     clearPageSnackBars(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
-        content: Text(message),
-      ),
-    );
+    showNotefySnackBar(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Recently Deleted')),
-      body: SafeArea(
-        child: FutureBuilder<List<Map<String, String>>>(
-          future: _notes,
-          builder: (context, snapshot) {
-            if (snapshot.hasError)
-              return const Center(child: Text('Could not load deleted notes'));
-            if (!snapshot.hasData)
-              return const Center(child: CircularProgressIndicator());
-            final notes = snapshot.data!;
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  'Deleted notes are kept for 30 days.',
-                  style: TextStyle(color: mutedColorOf(context)),
-                ),
-                const SizedBox(height: 16),
-                if (notes.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: Text('No Deleted Notes')),
-                  ),
-                for (final note in notes)
-                  Card(
-                    child: ListTile(
-                      title: Text(
-                        note['title']!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text('Deleted ${formatDate(note['deleted']!)}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Restore',
-                            icon: const Icon(Icons.restore),
-                            onPressed: _busy ? null : () => _action(note, true),
-                          ),
-                          IconButton(
-                            tooltip: 'Delete Permanently',
-                            icon: const Icon(Icons.delete_forever_outlined),
-                            onPressed: _busy
-                                ? null
-                                : () => _action(note, false),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
+      body: SafeArea(child: FutureBuilder<List<Map<String, String>>>(
+        future: _notes,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return const Center(child: Text('Could not load deleted notes'));
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          final notes = snapshot.data!;
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            Text('Deleted notes are kept for 30 days.', style: TextStyle(color: mutedColorOf(context))),
+            const SizedBox(height: 16),
+            if (notes.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No Deleted Notes'))),
+            for (final note in notes) Card(
+              child: ListTile(
+                title: Text(note['title']!, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text('Deleted ${formatDate(note['deleted']!)}'),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(tooltip: 'Restore', icon: const Icon(Icons.restore), onPressed: _busy ? null : () => _action(note, true)),
+                  IconButton(tooltip: 'Delete Permanently', icon: const Icon(Icons.delete_forever_outlined), onPressed: _busy ? null : () => _action(note, false)),
+                ]),
+              ),
+            ),
+          ]);
+        },
+      )),
     );
   }
 }
