@@ -21,20 +21,24 @@ Notefy/
         ├── assets/
         │   ├── notefy-icon.png
         │   ├── notefy-favicon.png
-        │   ├── notefy-light.jpg
-        │   └── notefy-dark.webp
+        │   ├── notefy-light-list.webp
+        │   ├── notefy-light-grid.webp
+        │   ├── notefy-dark-list.webp
+        │   └── notefy-dark-grid.webp
         └── downloads/
             └── Notefy.apk
 ```
 
 ## App showcase images
 
-The landing page displays two authentic Notefy screenshots side by side, using CSS phone frames. Both are included at their supplied 922 × 2048 resolution.
+The landing page displays two authentic Notefy screenshots side by side in CSS phone frames: list view on the left and grid view on the right. The screenshots automatically match the website’s light or dark theme. All four images retain their supplied 691 × 1536 resolution.
 
-- `assets/notefy-light.jpg` — light-mode grid view.
-- `assets/notefy-dark.webp` — dark-mode list view.
+- `assets/notefy-light-list.webp` — light-mode list view.
+- `assets/notefy-light-grid.webp` — light-mode grid view.
+- `assets/notefy-dark-list.webp` — dark-mode list view.
+- `assets/notefy-dark-grid.webp` — dark-mode grid view.
 
-Click either phone preview to open the original image at full size. To update the screenshots, replace these two image files with your new screenshots in the same formats. Use the same aspect ratio for the best alignment.
+Click either visible phone preview to open its matching full-size screenshot. To update the previews, replace the four WebP files. Use the same aspect ratio for the best alignment.
 
 ## Add your APK
 

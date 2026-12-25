@@ -449,11 +449,21 @@ main[id] {
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
+/* Match the two previews to the saved website theme, without changing layout. */
+.phone-frame-dark,
+:root[data-theme="dark"] .phone-frame-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .phone-frame-dark {
+  display: block;
+}
+
 .phone-frame img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 922 / 2048;
+  aspect-ratio: 691 / 1536;
   object-fit: contain;
   border-radius: 18px;
 }
